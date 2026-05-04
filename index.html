@@ -1,0 +1,39 @@
+﻿<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>神経衰弱 - Card Game</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header>
+    <h1>神経衰弱</h1>
+    <div id="scoreboard">
+      <div id="player1-info" class="player-info active">
+        <span class="player-label">Player 1</span>
+        <span id="score1" class="score">0</span>
+      </div>
+      <div id="player2-info" class="player-info">
+        <span class="player-label">Player 2</span>
+        <span id="score2" class="score">0</span>
+      </div>
+    </div>
+    <div id="turn-msg">Player 1 のターン</div>
+  </header>
+
+  <main>
+    <div id="board"></div>
+  </main>
+
+  <div id="result-overlay" class="hidden">
+    <div id="result-box">
+      <h2 id="result-title"></h2>
+      <p id="result-detail"></p>
+      <button id="restart-btn">もう一度プレイ</button>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>

@@ -1,0 +1,192 @@
+﻿*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: "Segoe UI", sans-serif;
+  background: #1a1a2e;
+  color: #eee;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+header {
+  padding: 24px 16px 12px;
+  text-align: center;
+  width: 100%;
+}
+
+h1 {
+  font-size: 2rem;
+  letter-spacing: 0.1em;
+  margin-bottom: 16px;
+  color: #e0aaff;
+}
+
+#scoreboard {
+  display: flex;
+  justify-content: center;
+  gap: 48px;
+  margin-bottom: 10px;
+}
+
+.player-info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 24px;
+  border-radius: 12px;
+  border: 2px solid transparent;
+  transition: border-color 0.3s, background 0.3s;
+}
+
+.player-info.active {
+  border-color: #e0aaff;
+  background: rgba(224, 170, 255, 0.12);
+}
+
+.player-label {
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #aaa;
+}
+
+.score {
+  font-size: 2rem;
+  font-weight: bold;
+  color: #e0aaff;
+}
+
+#turn-msg {
+  font-size: 1rem;
+  color: #c3c3c3;
+  min-height: 1.5em;
+}
+
+main {
+  flex: 1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 24px 16px;
+}
+
+#board {
+  display: grid;
+  grid-template-columns: repeat(4, 90px);
+  grid-template-rows: repeat(4, 120px);
+  gap: 12px;
+}
+
+/* ----- カード ----- */
+.card {
+  width: 90px;
+  height: 120px;
+  perspective: 800px;
+  cursor: pointer;
+}
+
+.card-inner {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+  border-radius: 10px;
+}
+
+.card.flipped .card-inner,
+.card.matched .card-inner {
+  transform: rotateY(180deg);
+}
+
+.card-face {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  backface-visibility: hidden;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.6rem;
+  user-select: none;
+}
+
+.card-back {
+  background: linear-gradient(135deg, #3d2c8d, #916bbf);
+  border: 2px solid #6a4c9c;
+}
+
+.card-back::after {
+  content: "🂠";
+  font-size: 2.4rem;
+  opacity: 0.5;
+}
+
+.card-front {
+  background: linear-gradient(135deg, #f5f0ff, #e0d0ff);
+  border: 2px solid #b388ff;
+  transform: rotateY(180deg);
+  color: #222;
+}
+
+.card.matched .card-front {
+  background: linear-gradient(135deg, #c8f7c5, #a8e6a3);
+  border-color: #4caf50;
+}
+
+/* ----- 結果オーバーレイ ----- */
+#result-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+}
+
+#result-overlay.hidden {
+  display: none;
+}
+
+#result-box {
+  background: #16213e;
+  border: 2px solid #e0aaff;
+  border-radius: 16px;
+  padding: 40px 48px;
+  text-align: center;
+}
+
+#result-title {
+  font-size: 2rem;
+  color: #e0aaff;
+  margin-bottom: 12px;
+}
+
+#result-detail {
+  font-size: 1.1rem;
+  color: #ccc;
+  margin-bottom: 24px;
+}
+
+#restart-btn {
+  padding: 12px 32px;
+  font-size: 1rem;
+  background: #7b2ff7;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+#restart-btn:hover {
+  background: #9b5de5;
+}
