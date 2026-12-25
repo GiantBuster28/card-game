@@ -1,0 +1,1598 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>簡単モンコレ風ゲーム試作</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#dfe8dd; --panel:#f7f5ec; --panel2:#ece7d6; --ink:#22301f; --sub:#5c6b58;
+    --line:#b9c4ae; --player:#2563eb; --cpu:#dc2626; --gold:#d97706; --accent:#2f7d4f;
+    --cell:#cfe0c2; --shadow:0 3px 10px rgba(34,48,31,.18);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#141a16; --panel:#1f2822; --panel2:#28332b; --ink:#e8efe4; --sub:#a7b8a2;
+      --line:#3c4a3f; --cell:#2a3a2c; --shadow:0 3px 10px rgba(0,0,0,.45); }
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0}
+  body{
+    font-family:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;
+    background:var(--bg); color:var(--ink);
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  button{font-family:inherit; min-height:2.25rem; cursor:pointer}
+  .wrap{max-width:1120px; margin:0 auto; padding:10px 12px 110px}
+  .topbar{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px}
+  .chip{background:var(--panel); border:1.5px solid var(--line); border-radius:999px;
+    padding:5px 12px; font-weight:800; font-size:.86rem; box-shadow:var(--shadow)}
+  .chip .dot{display:inline-block;width:.62em;height:.62em;border-radius:50%;margin-right:.35em}
+  .spacer{flex:1}
+  .btn{border:1.5px solid var(--line); background:var(--panel); color:var(--ink);
+    border-radius:12px; padding:7px 14px; font-weight:800; font-size:.9rem; box-shadow:var(--shadow)}
+  .btn:active{transform:translateY(1px)}
+  .btn.primary{background:var(--accent); border-color:var(--accent); color:#fff}
+  .btn:disabled{opacity:.45; cursor:default}
+  .note{font-size:.74rem; color:var(--sub); margin:2px 2px 8px}
+  .layout{display:grid; grid-template-columns:1fr; gap:12px}
+  @media(min-width:900px){
+    .layout{grid-template-columns:minmax(460px,580px) 1fr; align-items:start}
+    .side{position:sticky; top:10px}
+  }
+  /* ---------- board ---------- */
+  .boardbox{background:var(--panel); border:1.5px solid var(--line); border-radius:18px;
+    padding:10px; box-shadow:var(--shadow)}
+  .base{display:flex; align-items:center; justify-content:center; gap:10px; flex-wrap:wrap;
+    border-radius:12px; padding:6px 10px; font-weight:800; min-height:44px;
+    border:2px solid transparent; text-align:center; font-size:.95rem; width:100%}
+  .base.cpu{background:linear-gradient(180deg,#7f1d1d,#991b1b); color:#fee2e2}
+  .base.player{background:linear-gradient(180deg,#1e40af,#1d4ed8); color:#dbeafe}
+  .base .atk{background:rgba(255,255,255,.2); border-radius:8px; padding:1px 8px; font-size:.82rem}
+  .base.targetable{border-color:#fbbf24; animation:pulse 1s infinite; cursor:pointer}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(251,191,36,.65)}50%{box-shadow:0 0 0 7px rgba(251,191,36,0)}}
+  .grid{display:grid; grid-template-columns:repeat(3,1fr); gap:7px; margin:8px 0}
+  .cell{position:relative; border-radius:14px; background:var(--cell);
+    border:2px solid var(--line); min-height:124px; padding:4px; overflow:hidden;
+    display:flex; flex-direction:column; align-items:stretch; gap:3px; color:var(--ink); text-align:left}
+  .cell.hl-move{border-color:#22c55e; box-shadow:inset 0 0 0 3px rgba(34,197,94,.55); cursor:pointer}
+  .cell.hl-battle{border-color:#ef4444; box-shadow:inset 0 0 0 3px rgba(239,68,68,.6); cursor:pointer}
+  .cell.hl-summon{border-color:#3b82f6; box-shadow:inset 0 0 0 3px rgba(59,130,246,.55); cursor:pointer}
+  .cell.hl-land{border-color:#d97706; box-shadow:inset 0 0 0 3px rgba(217,119,6,.6); cursor:pointer}
+  .cell.hl-merge{border-color:#7c3aed; box-shadow:inset 0 0 0 3px rgba(124,58,237,.55); cursor:pointer}
+  .cell.selected{box-shadow:inset 0 0 0 4px rgba(37,99,235,.85)}
+  .cell.acting{box-shadow:inset 0 0 0 4px rgba(251,191,36,.95)}
+  .landbar{display:flex; align-items:center; gap:4px; font-size:.68rem; font-weight:800; line-height:1.2}
+  .landbar .elem{width:20px; height:20px; border-radius:50%; flex:none;
+    display:flex; align-items:center; justify-content:center; font-size:.68rem; color:#fff;
+    box-shadow:inset 0 -2px 0 rgba(0,0,0,.25)}
+  .landbar .lname{flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .landbar .limit{background:var(--ink); color:var(--panel); border-radius:7px; padding:0 6px; flex:none}
+  .landbar .owner-dot{width:9px;height:9px;border-radius:50%;flex:none;border:1.5px solid #fff}
+  .cell .ghost{flex:1; display:flex; align-items:center; justify-content:center;
+    font-size:1.4rem; opacity:.16; font-weight:800}
+  .party{display:flex; flex-direction:column; gap:2px; flex:1}
+  .prow{display:flex; align-items:center; gap:4px; border-radius:9px; padding:2px 4px;
+    background:color-mix(in srgb, var(--panel) 82%, transparent); font-size:.66rem; font-weight:800; line-height:1.25}
+  .prow .face{width:24px; height:24px; border-radius:50%; flex:none; border:2px solid;
+    display:flex; align-items:center; justify-content:center; overflow:hidden}
+  .prow .face svg{width:92%; height:92%}
+  .party.player .prow .face{border-color:var(--player); background:#dbeafe}
+  .party.cpu .prow .face{border-color:var(--cpu); background:#fee2e2}
+  .prow .lv{background:var(--gold); color:#fff; border-radius:6px; padding:0 4px; flex:none}
+  .prow .pname{flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .prow .pstats{flex:none; color:var(--sub)}
+  .prow .front-tag{flex:none; background:var(--cpu); color:#fff; border-radius:5px; padding:0 4px; font-size:.58rem}
+  .party-foot{display:flex; gap:4px; align-items:center; font-size:.66rem; font-weight:800}
+  .party-foot .sum{background:var(--ink); color:var(--panel); border-radius:7px; padding:0 6px}
+  .party-foot .sum.over{background:var(--cpu); color:#fff}
+  .party-foot .tag{background:var(--sub); color:#fff; border-radius:6px; padding:0 5px}
+  .party.done{opacity:.55; filter:saturate(.5)}
+  /* ---------- side / hand ---------- */
+  .side{display:flex; flex-direction:column; gap:12px}
+  .panel{background:var(--panel); border:1.5px solid var(--line); border-radius:18px;
+    padding:12px; box-shadow:var(--shadow)}
+  .panel h2{margin:0 0 8px; font-size:1rem}
+  .panel .hint{font-size:.8rem; color:var(--sub); font-weight:700; margin:0 0 8px; line-height:1.5}
+  .hand{display:grid; grid-template-columns:repeat(3,1fr); gap:8px}
+  .card{position:relative; border-radius:14px; border:2.5px solid var(--line);
+    background:var(--panel2); color:var(--ink); padding:7px 6px 8px; text-align:center;
+    display:flex; flex-direction:column; align-items:center; gap:2px; min-height:126px}
+  .card .art{width:50px; height:50px; border-radius:12px; display:flex; align-items:center; justify-content:center;
+    font-size:1.7rem; font-weight:800; color:#fff}
+  .card .art svg{width:90%; height:90%}
+  .card .cname{font-weight:800; font-size:.8rem; line-height:1.2}
+  .card .cmeta{font-size:.72rem; font-weight:700; color:var(--sub); line-height:1.4}
+  .card .elem{position:absolute; top:5px; left:5px; width:21px; height:21px; border-radius:50%;
+    color:#fff; font-size:.68rem; font-weight:800; display:flex; align-items:center; justify-content:center}
+  .card .badge{position:absolute; top:5px; right:5px; background:var(--accent); color:#fff;
+    border-radius:8px; font-size:.68rem; font-weight:800; padding:1px 6px}
+  .card .lvbadge{position:absolute; top:30px; left:5px; background:var(--gold); color:#fff;
+    border-radius:7px; font-size:.7rem; font-weight:800; padding:0 5px}
+  .card.selected{border-color:var(--player); box-shadow:0 0 0 3px rgba(37,99,235,.4)}
+  .card.discard-sel{border-color:var(--cpu); box-shadow:0 0 0 3px rgba(220,38,38,.35)}
+  .card.discard-sel::after{content:"捨てる"; position:absolute; inset:auto 0 34% 0; margin:auto;
+    width:max-content; background:var(--cpu); color:#fff; font-weight:800; font-size:.78rem;
+    border-radius:8px; padding:2px 10px; transform:rotate(-8deg)}
+  .card.unusable{opacity:.5}
+  .empty-hand{grid-column:1/-1; text-align:center; color:var(--sub); padding:18px 0; font-weight:700}
+  .log{list-style:none; margin:0; padding:0; font-size:.86rem; line-height:1.55}
+  .log li{padding:3px 0; border-bottom:1px dashed var(--line)}
+  .log li:last-child{border-bottom:none}
+  .log .who-p{color:var(--player); font-weight:800}
+  .log .who-c{color:var(--cpu); font-weight:800}
+  /* formation editor */
+  .formation{display:flex; flex-direction:column; gap:6px}
+  .frow{display:flex; align-items:center; gap:6px; background:var(--panel2);
+    border:1.5px solid var(--line); border-radius:12px; padding:5px 8px; font-weight:800; font-size:.86rem}
+  .frow .face{width:34px;height:34px;border-radius:50%;flex:none;border:2px solid var(--player);
+    background:#dbeafe; display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .frow .face svg{width:92%;height:92%}
+  .frow .lv{background:var(--gold);color:#fff;border-radius:6px;padding:0 5px;font-size:.72rem;flex:none}
+  .frow .fname{flex:1; line-height:1.25}
+  .frow .fname small{display:block; color:var(--sub); font-size:.72rem}
+  .frow .pos{flex:none; font-size:.7rem; color:var(--sub)}
+  .frow .move-btn{flex:none; border:1.5px solid var(--line); background:var(--panel); color:var(--ink);
+    border-radius:9px; padding:4px 9px; font-weight:800; min-height:2rem}
+  .frow .move-btn:disabled{opacity:.35}
+  /* ---------- sticky action bar ---------- */
+  .actionbar{position:fixed; left:0; right:0; bottom:0; z-index:20;
+    background:color-mix(in srgb, var(--panel) 92%, transparent); backdrop-filter:blur(8px);
+    border-top:1.5px solid var(--line);
+    padding:10px 14px calc(10px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)))}
+  .actionbar .inner{max-width:1120px; margin:0 auto; display:flex; align-items:center; gap:12px}
+  .instruction{flex:1; font-weight:800; font-size:.95rem; line-height:1.4}
+  .instruction small{display:block; font-weight:700; color:var(--sub); font-size:.78rem}
+  .big-btn{background:var(--accent); color:#fff; border:none; border-radius:14px;
+    padding:12px 20px; font-weight:800; font-size:1rem; min-height:52px; box-shadow:var(--shadow); white-space:nowrap}
+  .big-btn:disabled{opacity:.45}
+  /* ---------- modal ---------- */
+  .overlay{position:fixed; inset:0; background:rgba(10,16,12,.62); z-index:40;
+    display:none; align-items:center; justify-content:center; padding:14px}
+  .overlay.show{display:flex}
+  .modal{background:var(--panel); color:var(--ink); border-radius:20px; max-width:620px; width:100%;
+    padding:18px; box-shadow:0 18px 50px rgba(0,0,0,.4); max-height:90vh; overflow:auto}
+  .modal h2{margin:0 0 10px; text-align:center}
+  /* battle modal: compact so the whole fight fits a phone screen */
+  #battle-overlay{padding:8px}
+  #battle-overlay .modal{padding:10px 12px 12px; border-radius:16px; max-height:calc(100dvh - 16px)}
+  #battle-overlay h2{font-size:1.02rem; margin:0 0 6px}
+  #battle-overlay h2 .h2sub{font-size:.72rem; color:var(--sub); font-weight:700; margin-left:6px}
+  #battle-overlay .center{margin-top:0}
+  #battle-ok{margin-top:10px; min-height:44px; padding:9px 20px}
+  .vs{display:grid; grid-template-columns:1fr auto 1fr; gap:6px; align-items:stretch}
+  .fighter{border:2px solid var(--line); border-radius:12px; padding:6px; text-align:center;
+    display:flex; flex-direction:column; align-items:stretch; gap:3px}
+  .fighter.player{border-color:var(--player)} .fighter.cpu{border-color:var(--cpu)}
+  .fighter .fname{font-weight:800; line-height:1.25; font-size:.86rem}
+  .fighter-foot{display:flex; align-items:center; justify-content:center; gap:7px; min-height:24px}
+  .fighter .dice{font-size:1.35rem; line-height:1}
+  .fighter .total{font-size:.78rem; font-weight:800; color:var(--sub); line-height:1.25}
+  .fighter.winner{box-shadow:0 0 0 4px rgba(217,119,6,.55)}
+  .fighter.loser{opacity:.6; filter:grayscale(.5)}
+  .vsmark{align-self:center; font-weight:800; font-size:.85rem; color:var(--sub)}
+  .bunits{display:flex; flex-direction:column; gap:3px; text-align:left}
+  .brow{display:flex; align-items:center; gap:4px; background:var(--panel2); border-radius:8px;
+    padding:2px 5px; font-size:.74rem; font-weight:800; line-height:1.2}
+  .brow.front{background:color-mix(in srgb, var(--cpu) 13%, var(--panel2));
+    box-shadow:inset 3px 0 0 var(--cpu)}
+  .brow .face{width:22px;height:22px;border-radius:50%;flex:none;border:2px solid var(--line);
+    display:flex;align-items:center;justify-content:center;overflow:hidden;background:var(--panel)}
+  .brow .face svg{width:92%;height:92%}
+  .brow .bname{flex:1; min-width:0}
+  .brow .bname small{display:block; color:var(--sub); font-weight:700; font-size:.64rem; line-height:1.2}
+  .brow .hp{flex:none; text-align:right; font-size:.68rem; line-height:1.2}
+  .brow .hpbar{display:block; width:34px;height:5px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:1px}
+  .brow .hpbar i{display:block;height:100%;background:var(--accent)}
+  .brow.dead{opacity:.45; filter:grayscale(.8)}
+  .battle-msg{text-align:center; font-weight:800; font-size:1.02rem; margin:14px 0 4px; min-height:1.5em; line-height:1.5}
+  #battle-overlay .battle-msg{font-size:.94rem; margin:8px 0 0; min-height:0; line-height:1.4}
+  .choices{display:flex; flex-direction:column; gap:6px; margin-top:8px}
+  .choices:empty{margin-top:0}
+  .choice-btn{display:flex; justify-content:space-between; align-items:center; gap:8px;
+    border:2px solid var(--gold); background:var(--panel2); color:var(--ink); border-radius:12px;
+    padding:8px 12px; font-weight:800; font-size:.9rem; line-height:1.3; text-align:left; min-height:42px}
+  .choice-btn .plus{background:var(--gold); color:#fff; border-radius:8px; padding:1px 8px; flex:none; font-size:.8rem}
+  .choice-btn.pass{border-color:var(--line)}
+  .battle-log{list-style:none; margin:8px 0 0; padding:6px 9px; background:var(--panel2);
+    border-radius:10px; font-size:.75rem; line-height:1.45; max-height:56px; overflow:auto}
+  /* formation editor inside battle: single-line rows */
+  #battle-formation{gap:4px; margin-top:8px}
+  #battle-formation:empty{margin-top:0}
+  #battle-formation .frow{padding:3px 6px; gap:5px; font-size:.8rem; border-radius:10px}
+  #battle-formation .frow .face{width:24px;height:24px}
+  #battle-formation .frow .lv{font-size:.68rem}
+  #battle-formation .frow .fname small{display:inline; margin-left:6px; font-size:.7rem}
+  #battle-formation .frow .pos{font-size:.66rem}
+  #battle-formation .frow .move-btn{padding:3px 7px; min-height:1.85rem; font-size:.78rem; border-radius:8px}
+  .modal .center{text-align:center; margin-top:14px}
+  .help-body{font-size:.93rem; line-height:1.75}
+  .help-body b{color:var(--accent)}
+  .help-body ul{margin:6px 0; padding-left:1.25em}
+  .result-emoji{font-size:3.2rem; text-align:center; line-height:1.2}
+  @media (max-width:560px){
+    .landbar .lname{display:none}
+    .landbar{justify-content:space-between}
+    /* battle rows: drop the icon so name/stats/hp fit on two tight lines */
+    .brow .face{display:none}
+    .fighter{padding:5px}
+    .brow{padding:2px 4px}
+  }
+  @media (prefers-reduced-motion: reduce){ .base.targetable{animation:none} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <span class="chip" id="turn-chip">ターン 1 / 16</span>
+    <span class="chip" id="phase-chip">手札調整</span>
+    <span class="chip"><span class="dot" style="background:var(--player)"></span>あなた 山札 <span id="p-deck">–</span></span>
+    <span class="chip"><span class="dot" style="background:var(--cpu)"></span>CPU 手札 <span id="c-hand">–</span>・山札 <span id="c-deck">–</span></span>
+    <span class="chip" id="power-chip">召喚力 ●●●●●●</span>
+    <span class="chip" id="land-chip">土地 残り1枚</span>
+    <span class="spacer"></span>
+    <button class="btn" id="help-btn" type="button">遊び方</button>
+    <button class="btn" id="restart-btn" type="button">もう一度</button>
+  </div>
+  <p class="note">非公式ファン試作です。登場するモンスター・土地・カード・ルールはすべてオリジナルです。</p>
+
+  <div class="layout">
+    <section class="boardbox" aria-label="盤面">
+      <button class="base cpu" id="cpu-base" type="button" aria-label="CPUの本陣"></button>
+      <div class="grid" id="grid"></div>
+      <div class="base player" id="player-base" aria-label="あなたの本陣"></div>
+    </section>
+
+    <div class="side">
+      <section class="panel" id="party-panel" aria-label="選択中のパーティ" style="display:none">
+        <h2 id="party-title">パーティ</h2>
+        <p class="hint" id="party-hint"></p>
+        <div class="formation" id="party-formation"></div>
+      </section>
+      <section class="panel" aria-label="手札">
+        <h2>手札 <span id="hand-count" style="color:var(--sub);font-size:.85rem"></span></h2>
+        <div class="hand" id="hand"></div>
+      </section>
+      <section class="panel" aria-label="ログ">
+        <h2>できごと</h2>
+        <ul class="log" id="log"></ul>
+      </section>
+    </div>
+  </div>
+</div>
+
+<div class="actionbar">
+  <div class="inner">
+    <div class="instruction" id="instruction"></div>
+    <button class="big-btn" id="main-btn" type="button"></button>
+  </div>
+</div>
+
+<!-- battle modal -->
+<div class="overlay" id="battle-overlay" role="dialog" aria-modal="true" aria-label="戦闘">
+  <div class="modal">
+    <h2>⚔ 戦闘<span class="h2sub">隊列は上が前列</span></h2>
+    <div class="vs">
+      <div class="fighter" id="fighter-a"></div>
+      <div class="vsmark">VS</div>
+      <div class="fighter" id="fighter-b"></div>
+    </div>
+    <p class="battle-msg" id="battle-msg"></p>
+    <div class="formation" id="battle-formation"></div>
+    <div class="choices" id="battle-choices"></div>
+    <ul class="battle-log" id="battle-log"></ul>
+    <div class="center"><button class="big-btn" id="battle-ok" type="button" style="display:none">つづける</button></div>
+  </div>
+</div>
+
+<!-- help modal -->
+<div class="overlay" id="help-overlay" role="dialog" aria-modal="true" aria-label="遊び方">
+  <div class="modal">
+    <h2>遊び方</h2>
+    <div class="help-body">
+      <p><b>目的</b>：モンスターのパーティを進軍させて、相手の本陣（上・耐久12）を陥落させれば勝ち。自分の本陣（下）が陥落したら負けです。</p>
+      <ul>
+        <li><b>手札調整</b>：ターンの最初と最後に、不要なカードをタップで選んで捨て、6枚まで補充できます。捨てなくてもOK。</li>
+        <li><b>土地カード</b>：1ターンに1枚、手札から選んで置けます（上書き可）。置けるのは<b>最下段・自分の土地の隣・自分のパーティのいるマスとその隣</b>で、土地を広げながら進軍路を作ります。土地には<b>属性</b>と<b>リミット</b>があり、そのマスに置けるモンスターの<b>レベル合計はリミット以内</b>。土地のないマスは「平原」リミット5。自分が置いた土地と最下段には召喚もできます。本陣のリミットは10固定です。</li>
+        <li><b>モンスター</b>：レベル1〜6、攻撃力・防御力・属性を持ちます。召喚にはレベル分の<b>召喚力</b>（毎ターン6）が必要です。同じマスに複数置いて<b>パーティ</b>を組めます（合計レベル≦リミット）。</li>
+        <li><b>隊列</b>：パーティには前列→後列の順序があり、ダメージは<b>前列から</b>受けます。自分のパーティをタップすると並び替えできます。防御力の高い子を前に、攻撃力の高い子を後ろに置くのが基本です。</li>
+        <li><b>進軍・戦闘</b>：パーティをタップ → 光る隣のマスへ移動（緑＝移動、赤＝敵と戦闘、紫＝味方と合流）。召喚したターンのパーティは動けません。各パーティ1ターン1回まで。</li>
+        <li><b>即時召喚</b>：戦闘開始時、進軍側→守備側の順に、手札から<b>レベル2以下</b>のモンスターをリミット以内で追加できます。その後、隊列を並び替えてから戦闘開始です。</li>
+        <li><b>イニシアチブと攻撃</b>：双方ダイスを振って出目の高い方が先攻（同値は振り直し）。攻撃は「パーティの攻撃力合計＋土地と属性が合う人数分＋ダイス」のダメージを、相手の前列から防御力（耐久）と比較して与えます。耐久が尽きたモンスターは倒れ、残りのダメージは次の列へ進みます。</li>
+        <li><b>対抗</b>：スペル／アイテムを双方1回まで切れます。自分の攻撃を強める／相手のダメージを減らす、どちらにも使えます。</li>
+        <li><b>戦闘結果</b>：相手パーティを全滅させればそのマスを占領。決着がつかなければ進軍側が元のマスへ後退します。</li>
+        <li><b>本陣攻撃</b>：最上段まで進んだパーティは相手本陣を攻撃できます。本陣は攻撃力6で反撃してきます。</li>
+        <li><b>判定</b>：16ターンで決着しなければ、本陣へのダメージと進軍具合で勝敗を決めます。</li>
+      </ul>
+    </div>
+    <div class="center"><button class="big-btn" id="help-close" type="button">わかった</button></div>
+  </div>
+</div>
+
+<!-- result modal -->
+<div class="overlay" id="result-overlay" role="dialog" aria-modal="true" aria-label="結果">
+  <div class="modal">
+    <div class="result-emoji" id="result-emoji">🏆</div>
+    <h2 id="result-title"></h2>
+    <p class="battle-msg" id="result-msg"></p>
+    <div class="center"><button class="big-btn" id="result-restart" type="button">もう一度遊ぶ</button></div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ================= data (all original) ================= */
+var ELEMENTS = {
+  fire:{label:"火", color:"#dc2626"}, water:{label:"水", color:"#2563eb"},
+  earth:{label:"土", color:"#92400e"}, wind:{label:"風", color:"#059669"},
+  holy:{label:"聖", color:"#d97706"}, dark:{label:"魔", color:"#7c3aed"}
+};
+/* name, elem, level, atk, def, icon, color, copies */
+var SPECIES = [
+  {name:"アカバネ竜",   elem:"fire",  level:6, atk:7, def:5, icon:"dragon",   color:"#e4572e", copies:1},
+  {name:"ヒノコトカゲ", elem:"fire",  level:3, atk:4, def:3, icon:"serpent",  color:"#f97316", copies:1},
+  {name:"ヒバナ狐",     elem:"fire",  level:2, atk:3, def:2, icon:"fox",      color:"#fb923c", copies:2},
+  {name:"アオウミ蛇",   elem:"water", level:5, atk:6, def:4, icon:"serpent",  color:"#0284c7", copies:1},
+  {name:"ミズウサギ",   elem:"water", level:3, atk:3, def:4, icon:"frog",     color:"#38bdf8", copies:1},
+  {name:"シズク蛙",     elem:"water", level:1, atk:2, def:2, icon:"frog",     color:"#22c55e", copies:2},
+  {name:"イワゴーレム", elem:"earth", level:6, atk:6, def:7, icon:"golem",    color:"#78716c", copies:1},
+  {name:"イワヒツジ",   elem:"earth", level:3, atk:3, def:5, icon:"deer",     color:"#a8a29e", copies:1},
+  {name:"ツチモグラ",   elem:"earth", level:2, atk:2, def:4, icon:"mole",     color:"#a16207", copies:2},
+  {name:"ハヤテ狼",     elem:"wind",  level:4, atk:5, def:3, icon:"wolf",     color:"#64748b", copies:1},
+  {name:"ハネリス",     elem:"wind",  level:2, atk:3, def:2, icon:"fox",      color:"#34d399", copies:2},
+  {name:"ソラクラゲ",   elem:"wind",  level:1, atk:1, def:3, icon:"jelly",    color:"#38bdf8", copies:2},
+  {name:"シロツノ鹿",   elem:"holy",  level:4, atk:4, def:5, icon:"deer",     color:"#eab308", copies:1},
+  {name:"シロフクロウ", elem:"holy",  level:3, atk:3, def:3, icon:"crow",     color:"#fde68a", copies:1},
+  {name:"ヒカリ蝶",     elem:"holy",  level:1, atk:2, def:1, icon:"butterfly",color:"#facc15", copies:2},
+  {name:"ヤミカラス",   elem:"dark",  level:4, atk:5, def:2, icon:"crow",     color:"#4c1d95", copies:1},
+  {name:"ヨルネコ",     elem:"dark",  level:2, atk:3, def:2, icon:"bat",      color:"#6d28d9", copies:2},
+  {name:"ヨルコウモリ", elem:"dark",  level:3, atk:4, def:2, icon:"bat",      color:"#7c3aed", copies:1}
+];
+/* land cards: name, elem, limit, copies */
+var LANDS = [
+  {name:"炎の荒野",   elem:"fire",  limit:9,  copies:1},
+  {name:"焼け野原",   elem:"fire",  limit:6,  copies:1},
+  {name:"泉の湿地",   elem:"water", limit:8,  copies:1},
+  {name:"浅瀬",       elem:"water", limit:6,  copies:1},
+  {name:"岩山",       elem:"earth", limit:10, copies:1},
+  {name:"丘陵",       elem:"earth", limit:7,  copies:1},
+  {name:"風の草原",   elem:"wind",  limit:7,  copies:1},
+  {name:"聖なる丘",   elem:"holy",  limit:8,  copies:1},
+  {name:"闇の森",     elem:"dark",  limit:9,  copies:1}
+];
+var SUPPORTS = [
+  {name:"炎の札",     elem:"fire",  bonus:2, icon:"flame",   color:"#dc2626", copies:2},
+  {name:"守りの盾",   elem:"earth", bonus:2, icon:"shield",  color:"#92400e", copies:2},
+  {name:"疾風の羽",   elem:"wind",  bonus:2, icon:"feather", color:"#059669", copies:2},
+  {name:"星屑の秘薬", elem:"holy",  bonus:3, icon:"potion",  color:"#d97706", copies:2}
+];
+/* deck: monsters 25 + lands 9 + supports 8 = 42 */
+var MAX_TURNS = 16, HAND_SIZE = 6, SUMMON_POWER = 6;
+var BASE_ATK = 6, BASE_HP = 12, BASE_LIMIT = 10, PLAIN_LIMIT = 5;
+var MAX_BATTLE_ROUNDS = 8;
+var DICE_FACES = ["","⚀","⚁","⚂","⚃","⚄","⚅"];
+
+/* ================= icons (hand-drawn SVG) ================= */
+function iconSVG(kind, color){
+  var eye = '<circle cx="25" cy="34" r="3.2" fill="#1f2937"/><circle cx="39" cy="34" r="3.2" fill="#1f2937"/>';
+  var smile = '<path d="M27 43 Q32 47 37 43" stroke="#1f2937" stroke-width="2.4" fill="none" stroke-linecap="round"/>';
+  var body = '<ellipse cx="32" cy="38" rx="17" ry="15" fill="'+color+'"/>';
+  var extra = "";
+  if(kind==="dragon") extra='<path d="M18 26 L10 12 L24 18 Z" fill="'+color+'" opacity=".75"/><path d="M46 26 L54 12 L40 18 Z" fill="'+color+'" opacity=".75"/><path d="M24 24 L28 14 L32 23 L36 14 L40 24" fill="#fde68a"/>';
+  else if(kind==="fox") extra='<path d="M18 28 L15 12 L29 21 Z" fill="'+color+'"/><path d="M46 28 L49 12 L35 21 Z" fill="'+color+'"/><ellipse cx="32" cy="45" rx="8" ry="6" fill="#fff7ed"/>';
+  else if(kind==="serpent") extra='<path d="M32 8 Q48 20 44 34 Q40 46 32 46 Q24 46 20 34 Q16 20 32 8" fill="'+color+'" opacity=".55"/><path d="M32 50 L32 57 M32 57 L28 61 M32 57 L36 61" stroke="#dc2626" stroke-width="2.4" fill="none" stroke-linecap="round"/>';
+  else if(kind==="frog") extra='<circle cx="21" cy="22" r="7" fill="'+color+'"/><circle cx="43" cy="22" r="7" fill="'+color+'"/><circle cx="21" cy="22" r="3" fill="#fff"/><circle cx="43" cy="22" r="3" fill="#fff"/><circle cx="21" cy="22" r="1.6" fill="#1f2937"/><circle cx="43" cy="22" r="1.6" fill="#1f2937"/>';
+  else if(kind==="golem") extra='<rect x="15" y="18" width="34" height="34" rx="7" fill="'+color+'"/><path d="M15 32 L49 32 M32 18 L32 30" stroke="rgba(0,0,0,.25)" stroke-width="2.4"/>';
+  else if(kind==="mole") extra='<ellipse cx="32" cy="45" rx="7" ry="5" fill="#fbcfe8"/><path d="M14 44 L6 50 M50 44 L58 50" stroke="#e7e5e4" stroke-width="4" stroke-linecap="round"/>';
+  else if(kind==="wolf") extra='<path d="M18 27 L17 13 L29 20 Z" fill="'+color+'"/><path d="M46 27 L47 13 L35 20 Z" fill="'+color+'"/><path d="M25 46 L32 54 L39 46 Z" fill="#e2e8f0"/>';
+  else if(kind==="jelly") extra='<path d="M15 36 Q15 16 32 16 Q49 16 49 36 Q41 31 32 36 Q23 31 15 36" fill="'+color+'" opacity=".8"/><path d="M22 40 Q19 48 22 55 M32 42 Q29 50 32 57 M42 40 Q39 48 42 55" stroke="'+color+'" stroke-width="3.4" fill="none" stroke-linecap="round"/>';
+  else if(kind==="deer") extra='<path d="M20 24 Q12 14 10 6 M20 24 Q16 16 12 14 M44 24 Q52 14 54 6 M44 24 Q48 16 52 14" stroke="#fef3c7" stroke-width="3.4" fill="none" stroke-linecap="round"/><ellipse cx="32" cy="46" rx="6" ry="4.4" fill="#fff7ed"/>';
+  else if(kind==="butterfly") extra='<ellipse cx="17" cy="28" rx="12" ry="9" fill="'+color+'" opacity=".8" transform="rotate(-24 17 28)"/><ellipse cx="47" cy="28" rx="12" ry="9" fill="'+color+'" opacity=".8" transform="rotate(24 47 28)"/><ellipse cx="19" cy="44" rx="9" ry="7" fill="'+color+'" opacity=".55"/><ellipse cx="45" cy="44" rx="9" ry="7" fill="'+color+'" opacity=".55"/><path d="M28 20 Q24 12 19 10 M36 20 Q40 12 45 10" stroke="#1f2937" stroke-width="2.2" fill="none" stroke-linecap="round"/>';
+  else if(kind==="crow") extra='<path d="M14 30 Q4 22 6 12 Q16 16 20 26 Z" fill="'+color+'" opacity=".7"/><path d="M50 30 Q60 22 58 12 Q48 16 44 26 Z" fill="'+color+'" opacity=".7"/><path d="M27 42 L37 42 L32 52 Z" fill="#f59e0b"/>';
+  else if(kind==="bat") extra='<path d="M16 34 Q4 30 5 18 Q13 22 15 16 Q19 24 20 30 Z" fill="'+color+'" opacity=".75"/><path d="M48 34 Q60 30 59 18 Q51 22 49 16 Q45 24 44 30 Z" fill="'+color+'" opacity=".75"/><path d="M22 25 L20 15 L28 21 Z M42 25 L44 15 L36 21 Z" fill="'+color+'"/><path d="M28 44 L30 49 L32 44 L34 49 L36 44" fill="#fff"/>';
+  else if(kind==="flame") return '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 6 Q44 22 46 34 Q48 50 32 56 Q16 50 18 34 Q19 24 26 16 Q27 24 31 27 Q30 15 32 6" fill="'+color+'"/><path d="M32 30 Q39 38 37 46 Q35 52 32 52 Q27 50 27 43 Q27 36 32 30" fill="#fde68a"/></svg>';
+  else if(kind==="shield") return '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 6 L52 13 V30 Q52 48 32 58 Q12 48 12 30 V13 Z" fill="'+color+'"/><path d="M32 13 L45 17.5 V30 Q45 43 32 51 Q19 43 19 30 V17.5 Z" fill="#fde68a" opacity=".85"/></svg>';
+  else if(kind==="feather") return '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M48 8 Q22 14 15 40 Q13 48 12 54 Q20 52 27 47 Q50 34 48 8" fill="'+color+'"/><path d="M14 54 Q28 32 45 14" stroke="#ecfdf5" stroke-width="3" fill="none" stroke-linecap="round"/></svg>';
+  else if(kind==="potion") return '<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="27" y="7" width="10" height="9" rx="2" fill="#92400e"/><path d="M28 16 L36 16 L44 34 Q50 50 32 55 Q14 50 20 34 Z" fill="'+color+'"/><circle cx="27" cy="42" r="3.4" fill="#fef3c7"/><circle cx="37" cy="47" r="2.6" fill="#fef3c7"/><circle cx="34" cy="35" r="2" fill="#fef3c7"/></svg>';
+  else if(kind==="land") return '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M6 52 L24 22 L34 38 L42 26 L58 52 Z" fill="'+color+'"/><circle cx="48" cy="14" r="7" fill="#fde68a"/><path d="M24 22 L29 30 L24 33 L19 30 Z" fill="#fff" opacity=".85"/></svg>';
+  else if(kind==="base") return '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M14 56 V24 L24 24 V14 H30 V24 H36 V14 H42 V24 H50 V56 Z" fill="#e5e7eb"/><rect x="28" y="40" width="9" height="16" rx="4" fill="#374151"/><path d="M32 14 V4 L42 7 L32 11" fill="#fbbf24"/></svg>';
+  var face = (kind==="frog") ? '<path d="M24 42 Q32 48 40 42" stroke="#1f2937" stroke-width="2.4" fill="none" stroke-linecap="round"/>' : eye+smile;
+  if(kind==="golem") return '<svg viewBox="0 0 64 64" aria-hidden="true">'+extra+eye+'<path d="M26 44 H38" stroke="#1f2937" stroke-width="2.6" stroke-linecap="round"/></svg>';
+  if(kind==="jelly") return '<svg viewBox="0 0 64 64" aria-hidden="true">'+extra+eye+smile+'</svg>';
+  return '<svg viewBox="0 0 64 64" aria-hidden="true">'+extra+body+face+'</svg>';
+}
+
+/* ================= state ================= */
+var uidSeq = 1;
+var S = null;
+function shuffle(a){ for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t; } return a; }
+function buildDeck(){
+  var deck=[];
+  SPECIES.forEach(function(sp){ for(var i=0;i<sp.copies;i++) deck.push({uid:uidSeq++, type:"monster", name:sp.name, elem:sp.elem, level:sp.level, atk:sp.atk, def:sp.def, icon:sp.icon, color:sp.color}); });
+  LANDS.forEach(function(sp){ for(var i=0;i<sp.copies;i++) deck.push({uid:uidSeq++, type:"land", name:sp.name, elem:sp.elem, limit:sp.limit, icon:"land", color:ELEMENTS[sp.elem].color}); });
+  SUPPORTS.forEach(function(sp){ for(var i=0;i<sp.copies;i++) deck.push({uid:uidSeq++, type:"support", name:sp.name, elem:sp.elem, bonus:sp.bonus, icon:sp.icon, color:sp.color}); });
+  return shuffle(deck);
+}
+function newGame(){
+  var cells=[];
+  for(var i=0;i<12;i++) cells.push({land:null, party:null});
+  S = {
+    cells:cells, turn:1, phase:"adjustStart",
+    player:{deck:buildDeck(), hand:[], discard:[], power:SUMMON_POWER, landPlayed:false},
+    cpu:{deck:buildDeck(), hand:[], discard:[], power:SUMMON_POWER, landPlayed:false},
+    baseHP:{player:BASE_HP, cpu:BASE_HP},
+    selectedHand:null, selectedCell:null, discardSel:{}, busy:false, over:false, actingCell:null
+  };
+  openingHand(S.player); openingHand(S.cpu);
+  logEl.innerHTML="";
+  addLog("対戦開始！ まずは手札調整。土地を置いて進軍路を作ろう。");
+  render();
+}
+function openingHand(p){
+  /* avoid a clogged opening hand: redraw (up to 3 tries) until at least 2 monsters */
+  for(var t=0;t<3;t++){
+    p.hand=[]; drawTo(p);
+    var monsters=p.hand.filter(function(c){return c.type==="monster";}).length;
+    if(monsters>=2) return;
+    p.deck=shuffle(p.deck.concat(p.hand));
+  }
+}
+function drawTo(p){
+  while(p.hand.length < HAND_SIZE){
+    if(p.deck.length===0){
+      if(p.discard.length===0) break;
+      p.deck = shuffle(p.discard); p.discard = [];
+    }
+    p.hand.push(p.deck.pop());
+  }
+}
+function idx(r,c){ return r*3+c; }
+function rowOf(i){ return Math.floor(i/3); }
+function colOf(i){ return i%3; }
+function neighbors(i){
+  var r=rowOf(i), c=colOf(i), out=[];
+  [[r-1,c],[r+1,c],[r,c-1],[r,c+1]].forEach(function(p){
+    if(p[0]>=0&&p[0]<4&&p[1]>=0&&p[1]<3) out.push(idx(p[0],p[1]));
+  });
+  return out;
+}
+function limitOf(i){ var l=S.cells[i].land; return l ? l.limit : PLAIN_LIMIT; }
+function elemOf(i){ var l=S.cells[i].land; return l ? l.elem : null; }
+function partyLevel(party){ return party.units.reduce(function(s,u){return s+u.level;},0); }
+function partyAtk(party, cellIdx){
+  var elem = (cellIdx==null) ? null : elemOf(cellIdx);
+  return party.units.reduce(function(s,u){ return s+u.atk+(elem&&u.elem===elem?1:0); },0);
+}
+function partyDef(party){ return party.units.reduce(function(s,u){return s+u.def;},0); }
+function sleep(ms){ return new Promise(function(res){ setTimeout(res,ms); }); }
+
+/* ================= DOM refs ================= */
+var gridEl=document.getElementById("grid"), handEl=document.getElementById("hand"),
+    logEl=document.getElementById("log"), instrEl=document.getElementById("instruction"),
+    mainBtn=document.getElementById("main-btn");
+
+function addLog(html){
+  var li=document.createElement("li"); li.innerHTML=html;
+  logEl.insertBefore(li, logEl.firstChild);
+  while(logEl.children.length>5) logEl.removeChild(logEl.lastChild);
+}
+function who(owner){ return owner==="player" ? '<span class="who-p">あなた</span>' : '<span class="who-c">CPU</span>'; }
+function setInstruction(main, sub){
+  instrEl.innerHTML = main + (sub ? "<small>"+sub+"</small>" : "");
+}
+
+/* ================= highlights ================= */
+function summonCells(owner, card){
+  var homeRow = owner==="player" ? 3 : 0;
+  var out=[];
+  for(var i=0;i<12;i++){
+    var cell=S.cells[i];
+    var isHome = rowOf(i)===homeRow;
+    var ownLand = cell.land && cell.land.owner===owner;
+    if(!isHome && !ownLand) continue;
+    if(cell.party && cell.party.owner!==owner) continue;
+    var cur = cell.party ? partyLevel(cell.party) : 0;
+    if(cur + card.level > limitOf(i)) continue;
+    out.push(i);
+  }
+  return out;
+}
+function landCells(owner, card){
+  var homeRow = owner==="player" ? 3 : 0;
+  var out=[];
+  for(var i=0;i<12;i++){
+    var cell=S.cells[i];
+    if(cell.party && partyLevel(cell.party) > card.limit) continue;
+    var frontier = rowOf(i)===homeRow
+      || (cell.party && cell.party.owner===owner)
+      || (cell.land && cell.land.owner===owner)
+      || neighbors(i).some(function(n){
+           var nc=S.cells[n];
+           return (nc.land && nc.land.owner===owner) || (nc.party && nc.party.owner===owner);
+         });
+    if(frontier) out.push(i);
+  }
+  return out;
+}
+function highlights(){
+  var map={};
+  if(S.over || S.busy || S.phase!=="main") return map;
+  if(S.selectedHand!=null){
+    var card=S.player.hand[S.selectedHand];
+    if(card && card.type==="monster" && card.level<=S.player.power){
+      summonCells("player", card).forEach(function(i){ map[i]="summon"; });
+    }else if(card && card.type==="land" && !S.player.landPlayed){
+      landCells("player", card).forEach(function(i){ map[i]="land"; });
+    }
+  }
+  if(S.selectedCell!=null){
+    var party=S.cells[S.selectedCell].party;
+    if(party && party.owner==="player" && !party.moved && !party.summoned){
+      neighbors(S.selectedCell).forEach(function(n){
+        var cell=S.cells[n];
+        if(!cell.party){
+          if(partyLevel(party) <= limitOf(n)) map[n]="move";
+        }else if(cell.party.owner==="cpu"){
+          if(partyLevel(party) <= limitOf(n)) map[n]="battle";
+        }else{
+          if(partyLevel(party)+partyLevel(cell.party) <= limitOf(n)) map[n]="merge";
+        }
+      });
+    }
+  }
+  return map;
+}
+function baseTargetable(){
+  if(S.over||S.busy||S.phase!=="main"||S.selectedCell==null) return false;
+  var party=S.cells[S.selectedCell].party;
+  return !!(party && party.owner==="player" && !party.moved && !party.summoned && rowOf(S.selectedCell)===0);
+}
+var PHASE_LABELS={adjustStart:"手札調整（開始）", main:"メインフェイズ", adjustEnd:"手札調整（終了）", cpu:"CPUのターン", over:"対戦終了"};
+
+/* ================= render ================= */
+function render(){
+  document.getElementById("turn-chip").textContent = "ターン "+Math.min(S.turn,MAX_TURNS)+" / "+MAX_TURNS;
+  document.getElementById("phase-chip").textContent = PHASE_LABELS[S.phase]||"";
+  document.getElementById("p-deck").textContent = S.player.deck.length+"枚";
+  document.getElementById("c-hand").textContent = S.cpu.hand.length+"枚";
+  document.getElementById("c-deck").textContent = S.cpu.deck.length+"枚";
+  var pips=""; for(var i=0;i<SUMMON_POWER;i++) pips += i<S.player.power ? "●" : "○";
+  document.getElementById("power-chip").textContent = "召喚力 "+pips;
+  document.getElementById("land-chip").textContent = S.player.landPlayed ? "土地 配置済み" : "土地 残り1枚";
+  document.getElementById("hand-count").textContent = "（"+S.player.hand.length+"枚）";
+
+  var cpuBase=document.getElementById("cpu-base"), plBase=document.getElementById("player-base");
+  cpuBase.innerHTML = "🏰 CPUの本陣 <span class='atk'>攻撃力 "+BASE_ATK+"・リミット "+BASE_LIMIT+"</span>"
+    + "<span class='atk'>耐久 "+S.baseHP.cpu+" / "+BASE_HP+"</span>"
+    + (baseTargetable() ? " ← タップで攻撃！" : "");
+  plBase.innerHTML = "🏰 あなたの本陣 <span class='atk'>攻撃力 "+BASE_ATK+"・リミット "+BASE_LIMIT+"</span>"
+    + "<span class='atk'>耐久 "+S.baseHP.player+" / "+BASE_HP+"</span>";
+  cpuBase.classList.toggle("targetable", baseTargetable());
+
+  var hl=highlights();
+  gridEl.innerHTML="";
+  for(var i=0;i<12;i++){
+    (function(i){
+      var cellData=S.cells[i];
+      var cell=document.createElement("button");
+      cell.type="button"; cell.className="cell";
+      var land=cellData.land;
+      if(land) cell.style.background = "color-mix(in srgb, "+ELEMENTS[land.elem].color+" 18%, var(--cell))";
+      if(hl[i]) cell.classList.add("hl-"+hl[i]);
+      if(S.selectedCell===i) cell.classList.add("selected");
+      if(S.actingCell===i) cell.classList.add("acting");
+      var html="";
+      if(land){
+        var le=ELEMENTS[land.elem];
+        html += '<span class="landbar"><span class="elem" style="background:'+le.color+'">'+le.label+'</span>'
+          + '<span class="lname">'+land.name+'</span>'
+          + '<span class="owner-dot" style="background:'+(land.owner==="player"?"var(--player)":"var(--cpu)")+'" title="'+(land.owner==="player"?"あなたの土地":"CPUの土地")+'"></span>'
+          + '<span class="limit">リミット '+land.limit+'</span></span>';
+      }else{
+        html += '<span class="landbar"><span class="elem" style="background:var(--sub)">平</span>'
+          + '<span class="lname">平原</span><span class="limit">リミット '+PLAIN_LIMIT+'</span></span>';
+      }
+      var party=cellData.party;
+      if(party){
+        var done = party.owner==="player" && (party.moved||party.summoned) && S.phase==="main";
+        html += '<span class="party '+party.owner+(done?" done":"")+'">';
+        party.units.forEach(function(u,ui){
+          html += '<span class="prow"><span class="face">'+iconSVG(u.icon,u.color)+'</span>'
+            + (ui===0 && party.units.length>1 ? '<span class="front-tag">前</span>' : '')
+            + '<span class="lv">Lv'+u.level+'</span>'
+            + '<span class="pname">'+u.name+'</span>'
+            + '<span class="pstats">攻'+u.atk+' 防'+u.def+'</span></span>';
+        });
+        html += '</span>';
+        var sum=partyLevel(party), lim=limitOf(i);
+        var tag = party.summoned && party.owner==="player" && S.phase==="main" ? '<span class="tag">召喚直後</span>'
+                : party.moved && party.owner==="player" && S.phase==="main" ? '<span class="tag">行動済</span>' : "";
+        html += '<span class="party-foot"><span class="sum'+(sum>lim?" over":"")+'">合計Lv '+sum+' / '+lim+'</span>'+tag+'</span>';
+        cell.setAttribute("aria-label", (party.owner==="player"?"あなたの":"CPUの")+"パーティ 合計レベル"+sum+" リミット"+lim+" "
+          + party.units.map(function(u){return u.name+" レベル"+u.level;}).join("、"));
+      }else{
+        html += '<span class="ghost">'+(land?ELEMENTS[land.elem].label:"平")+'</span>';
+        cell.setAttribute("aria-label", "空きマス "+(land?land.name+" リミット"+land.limit:"平原 リミット"+PLAIN_LIMIT));
+      }
+      cell.innerHTML=html;
+      cell.addEventListener("click", function(){ onCell(i); });
+      gridEl.appendChild(cell);
+    })(i);
+  }
+
+  /* party panel (formation editor for selected own party) */
+  var panel=document.getElementById("party-panel");
+  var selParty = S.selectedCell!=null ? S.cells[S.selectedCell].party : null;
+  if(selParty && selParty.owner==="player" && !S.busy && !S.over){
+    panel.style.display="";
+    document.getElementById("party-title").textContent =
+      "あなたのパーティ（合計Lv "+partyLevel(selParty)+" / リミット "+limitOf(S.selectedCell)+"）";
+    document.getElementById("party-hint").textContent =
+      "隊列：上が前列。ダメージは前列から受けるよ。「前へ」「後へ」で並び替えできる。光るマスをタップで進軍・戦闘・合流。";
+    renderFormation(document.getElementById("party-formation"), selParty, function(){ render(); });
+  }else{
+    panel.style.display="none";
+  }
+
+  handEl.innerHTML="";
+  if(S.player.hand.length===0){
+    handEl.innerHTML='<div class="empty-hand">手札がありません</div>';
+  }
+  S.player.hand.forEach(function(card,hi){
+    var b=document.createElement("button");
+    b.type="button"; b.className="card";
+    var elem=ELEMENTS[card.elem];
+    var badge, meta;
+    if(card.type==="monster"){
+      badge='<span class="badge">召喚力 '+card.level+'</span><span class="lvbadge">Lv'+card.level+'</span>';
+      meta="攻撃 <b>"+card.atk+"</b>・防御 <b>"+card.def+"</b><br>"+elem.label+"属性モンスター";
+    }else if(card.type==="land"){
+      badge='<span class="badge" style="background:#92400e">土地</span>';
+      meta=elem.label+"属性・<b>リミット "+card.limit+"</b><br>マスに置く（1ターン1枚）";
+    }else{
+      badge='<span class="badge" style="background:var(--gold)">対抗 +'+card.bonus+'</span>';
+      meta="戦闘で <b>±"+card.bonus+"</b><br>"+elem.label+"属性スペル";
+    }
+    b.innerHTML = '<span class="elem" style="background:'+elem.color+'">'+elem.label+'</span>'
+      + badge
+      + '<span class="art" style="background:color-mix(in srgb,'+card.color+' 30%, var(--panel))">'+iconSVG(card.icon,card.color)+'</span>'
+      + '<span class="cname">'+card.name+'</span>'
+      + '<span class="cmeta">'+meta+'</span>';
+    if(S.phase==="adjustStart"||S.phase==="adjustEnd"){
+      if(S.discardSel[card.uid]) b.classList.add("discard-sel");
+    }else if(S.phase==="main"){
+      if(S.selectedHand===hi) b.classList.add("selected");
+      if(card.type==="support") b.classList.add("unusable");
+      if(card.type==="monster" && card.level>S.player.power) b.classList.add("unusable");
+      if(card.type==="land" && S.player.landPlayed) b.classList.add("unusable");
+    }else{
+      b.classList.add("unusable");
+    }
+    b.setAttribute("aria-label", card.name+" "+(card.type==="monster"?"レベル"+card.level+" 攻撃"+card.atk+" 防御"+card.def
+      : card.type==="land" ? "土地 リミット"+card.limit : "対抗"+card.bonus));
+    b.addEventListener("click", function(){ onHand(hi); });
+    handEl.appendChild(b);
+  });
+
+  renderInstruction();
+}
+function renderFormation(container, party, onChange, compact){
+  container.innerHTML="";
+  party.units.forEach(function(u,ui){
+    var row=document.createElement("div");
+    row.className="frow";
+    var pos = party.units.length===1 ? "単独" : ui===0 ? "前列" : ui===party.units.length-1 ? "後列" : (ui+1)+"列目";
+    var stats = compact
+      ? '攻'+u.atk+' 防'+u.def+' '+ELEMENTS[u.elem].label
+      : '攻撃 '+u.atk+'・防御 '+u.def+'・'+ELEMENTS[u.elem].label+'属性';
+    row.innerHTML='<span class="face">'+iconSVG(u.icon,u.color)+'</span>'
+      + '<span class="lv">Lv'+u.level+'</span>'
+      + '<span class="fname">'+u.name+'<small>'+stats+'</small></span>'
+      + '<span class="pos">'+pos+'</span>';
+    var up=document.createElement("button");
+    up.type="button"; up.className="move-btn"; up.textContent="前へ"; up.disabled = ui===0;
+    up.setAttribute("aria-label", u.name+"を前へ");
+    up.addEventListener("click", function(){
+      var t=party.units[ui-1]; party.units[ui-1]=party.units[ui]; party.units[ui]=t;
+      onChange();
+    });
+    var down=document.createElement("button");
+    down.type="button"; down.className="move-btn"; down.textContent="後へ"; down.disabled = ui===party.units.length-1;
+    down.setAttribute("aria-label", u.name+"を後へ");
+    down.addEventListener("click", function(){
+      var t=party.units[ui+1]; party.units[ui+1]=party.units[ui]; party.units[ui]=t;
+      onChange();
+    });
+    row.appendChild(up); row.appendChild(down);
+    container.appendChild(row);
+  });
+}
+function renderInstruction(){
+  var main="", sub="", btn="", btnDisabled=false;
+  if(S.over){ main="対戦終了"; btn="もう一度遊ぶ"; }
+  else if(S.phase==="adjustStart"||S.phase==="adjustEnd"){
+    var n=Object.keys(S.discardSel).length;
+    main = (S.phase==="adjustStart" ? "手札調整（ターン開始）" : "手札調整（ターン終了）");
+    sub = "捨てたいカードをタップで選んでね。土地や対抗が多すぎたら交換しよう。";
+    btn = n>0 ? n+"枚捨てて補充" : "捨てずに進む";
+  }
+  else if(S.phase==="main"){
+    if(S.selectedHand!=null){
+      var card=S.player.hand[S.selectedHand];
+      if(card.type==="land"){
+        main="土地「"+card.name+"」（"+ELEMENTS[card.elem].label+"・リミット"+card.limit+"）を置くマスを選んでね";
+        sub="光っているマスをタップ。自分の土地には召喚もできるよ。カードをもう一度タップでキャンセル。";
+      }else{
+        main="「"+card.name+"」Lv"+card.level+" を召喚するマスを選んでね";
+        sub="光っている最下段／自分の土地をタップ。合計レベルがリミットを超えるマスには出せないよ。";
+      }
+      btn="ターン終了";
+    }else if(S.selectedCell!=null){
+      var party=S.cells[S.selectedCell].party;
+      main="パーティ（合計Lv "+partyLevel(party)+"）の移動先を選んでね";
+      sub = baseTargetable() ? "上の本陣をタップすれば本陣攻撃！ 緑＝移動、赤＝戦闘、紫＝合流。隊列は下のパネルで変更できるよ。"
+            : party.summoned ? "召喚直後なのでこのターンは動けないよ。隊列だけ整えられるよ。"
+            : party.moved ? "行動済み。このターンはもう動けないよ。隊列だけ整えられるよ。"
+            : "緑＝移動、赤＝敵と戦闘、紫＝味方と合流。もう一度タップでキャンセル。";
+      btn="ターン終了";
+    }else{
+      main="あなたのターン";
+      sub="土地を置く／モンスターを召喚／パーティで進軍。パーティをタップすると隊列も変えられるよ。";
+      btn="ターン終了";
+    }
+  }
+  else if(S.phase==="cpu"){
+    main="CPUのターン…"; sub="CPUが考え中。即時召喚や対抗のチャンスが来たら選んでね。";
+    btn="待機中"; btnDisabled=true;
+  }
+  setInstruction(main, sub);
+  mainBtn.textContent = btn;
+  mainBtn.disabled = btnDisabled;
+}
+
+/* ================= player actions ================= */
+function onHand(hi){
+  if(S.over||S.busy) return;
+  var card=S.player.hand[hi];
+  if(S.phase==="adjustStart"||S.phase==="adjustEnd"){
+    if(S.discardSel[card.uid]) delete S.discardSel[card.uid];
+    else S.discardSel[card.uid]=true;
+    render(); return;
+  }
+  if(S.phase!=="main") return;
+  if(card.type==="support"){
+    setInstruction("「"+card.name+"」は対抗専用だよ", "戦闘中に切って、自分の攻撃 +"+card.bonus+" か相手のダメージ -"+card.bonus+" に使えるよ。");
+    return;
+  }
+  if(card.type==="land" && S.player.landPlayed){
+    setInstruction("土地は1ターンに1枚までだよ", "次のターンにまた置けるよ。手札調整で交換してもいいね。");
+    return;
+  }
+  if(card.type==="monster"){
+    if(card.level>S.player.power){
+      setInstruction("召喚力が足りないよ", "「"+card.name+"」Lv"+card.level+" は召喚力"+card.level+"必要（残り"+S.player.power+"）。");
+      return;
+    }
+    if(summonCells("player", card).length===0){
+      setInstruction("召喚できるマスがないよ", "最下段と自分の土地で、合計レベルがリミットに収まる場所が必要。土地を置いてリミットを上げよう。");
+      return;
+    }
+  }
+  S.selectedCell=null;
+  S.selectedHand = (S.selectedHand===hi) ? null : hi;
+  render();
+}
+function onCell(i){
+  if(S.over||S.busy||S.phase!=="main") return;
+  var hl=highlights();
+  var cell=S.cells[i];
+
+  if(hl[i]==="land"){
+    var landCard=S.player.hand.splice(S.selectedHand,1)[0];
+    placeLand("player", i, landCard);
+    S.selectedHand=null;
+    render(); return;
+  }
+  if(hl[i]==="summon"){
+    var card=S.player.hand.splice(S.selectedHand,1)[0];
+    S.player.power-=card.level;
+    summonUnit("player", i, card);
+    S.selectedHand=null;
+    render(); return;
+  }
+  if(hl[i]==="move"){
+    var party=S.cells[S.selectedCell].party;
+    S.cells[i].party=party; S.cells[S.selectedCell].party=null;
+    party.moved=true;
+    addLog(who("player")+"のパーティ（合計Lv "+partyLevel(party)+"）が進軍。");
+    S.selectedCell=null; render(); return;
+  }
+  if(hl[i]==="merge"){
+    var fromParty=S.cells[S.selectedCell].party;
+    cell.party.units=cell.party.units.concat(fromParty.units);
+    cell.party.moved = cell.party.moved && fromParty.moved;
+    cell.party.summoned = cell.party.summoned || fromParty.summoned;
+    S.cells[S.selectedCell].party=null;
+    addLog(who("player")+"のパーティが合流！ 合計Lv "+partyLevel(cell.party)+"。");
+    S.selectedCell=i; render(); return;
+  }
+  if(hl[i]==="battle"){
+    var from=S.selectedCell; S.selectedCell=null;
+    runBattle(from, i, false);
+    return;
+  }
+
+  /* not a highlighted target: explain or select */
+  if(S.selectedHand!=null){
+    var sel=S.player.hand[S.selectedHand];
+    if(sel.type==="land"){
+      if(cell.party && partyLevel(cell.party)>sel.limit){
+        setInstruction("そこには置けないよ", "パーティの合計Lv "+partyLevel(cell.party)+" が土地「"+sel.name+"」のリミット"+sel.limit+"を超えてしまうよ。");
+      }else{
+        setInstruction("そこには土地を置けないよ", "置けるのは最下段・自分の土地の隣・自分のパーティのいるマスとその隣だよ。土地を広げながら進もう。");
+      }
+      return;
+    }
+    if(sel.type==="monster"){
+      var cur=cell.party&&cell.party.owner==="player"?partyLevel(cell.party):0;
+      if(cell.party && cell.party.owner==="cpu"){
+        setInstruction("敵パーティのいるマスには召喚できないよ", "進軍して戦闘で奪おう。");
+      }else if(cur+sel.level>limitOf(i)){
+        setInstruction("リミット超過で召喚できないよ", "合計Lv "+(cur+sel.level)+" がこのマスのリミット"+limitOf(i)+"を超えるよ。土地でリミットを上げよう。");
+      }else{
+        setInstruction("そこには召喚できないよ", "召喚できるのは最下段と自分の土地だけ。先に土地を置こう。");
+      }
+      return;
+    }
+  }
+  if(S.selectedCell!=null && neighbors(S.selectedCell).indexOf(i)>=0){
+    var myParty=S.cells[S.selectedCell].party;
+    if(cell.party && cell.party.owner==="player"){
+      setInstruction("合流できないよ", "合計Lv "+(partyLevel(myParty)+partyLevel(cell.party))+" がリミット"+limitOf(i)+"を超えてしまうよ。");
+      return;
+    }
+    if(partyLevel(myParty)>limitOf(i)){
+      setInstruction("進軍できないよ", "パーティの合計Lv "+partyLevel(myParty)+" が移動先のリミット"+limitOf(i)+"を超えているよ。先に土地を置いてリミットを上げよう。");
+      return;
+    }
+  }
+  if(cell.party && cell.party.owner==="player"){
+    S.selectedHand=null;
+    S.selectedCell = (S.selectedCell===i) ? null : i;
+    render(); return;
+  }
+  if(cell.party && cell.party.owner==="cpu"){
+    var ep=cell.party;
+    setInstruction("CPUのパーティ 合計Lv "+partyLevel(ep)+"（リミット"+limitOf(i)+"）",
+      ep.units.map(function(u){return u.name+" Lv"+u.level+" 攻"+u.atk+" 防"+u.def;}).join(" ／ ")
+      + "。隣のパーティを選んでからタップすると戦闘になるよ。");
+    return;
+  }
+  S.selectedHand=null; S.selectedCell=null; render();
+}
+function placeLand(owner, i, card){
+  var p = owner==="player" ? S.player : S.cpu;
+  p.landPlayed=true;
+  var old=S.cells[i].land;
+  S.cells[i].land={name:card.name, elem:card.elem, limit:card.limit, owner:owner};
+  addLog(who(owner)+"が土地「"+card.name+"」（"+ELEMENTS[card.elem].label+"・リミット"+card.limit+"）を配置"
+    + (old ? "（「"+old.name+"」を上書き）" : "") + "。");
+}
+function summonUnit(owner, i, card){
+  var cell=S.cells[i];
+  if(!cell.party) cell.party={owner:owner, units:[], moved:false, summoned:true};
+  cell.party.units.push(card);
+  cell.party.summoned=true;
+  addLog(who(owner)+"が「"+card.name+"」Lv"+card.level+" を召喚！（合計Lv "+partyLevel(cell.party)+" / リミット "+limitOf(i)+"）");
+}
+document.getElementById("cpu-base").addEventListener("click", function(){
+  if(!baseTargetable()) return;
+  var from=S.selectedCell; S.selectedCell=null;
+  runBattle(from, null, true);
+});
+
+mainBtn.addEventListener("click", function(){
+  if(S.over){ newGame(); return; }
+  if(S.busy) return;
+  if(S.phase==="adjustStart"||S.phase==="adjustEnd") confirmAdjust();
+  else if(S.phase==="main"){
+    S.selectedHand=null; S.selectedCell=null;
+    S.phase="adjustEnd"; S.discardSel={};
+    render();
+  }
+});
+function confirmAdjust(){
+  var discarded=[];
+  S.player.hand = S.player.hand.filter(function(c){
+    if(S.discardSel[c.uid]){ discarded.push(c); return false; } return true;
+  });
+  S.player.discard = S.player.discard.concat(discarded);
+  S.discardSel={};
+  drawTo(S.player);
+  if(discarded.length) addLog(who("player")+"が手札を"+discarded.length+"枚交換。");
+  if(S.phase==="adjustStart"){
+    S.phase="main"; render();
+  }else{
+    S.phase="cpu"; render();
+    cpuTurn();
+  }
+}
+
+/* ================= battle ================= */
+var battleOverlay=document.getElementById("battle-overlay");
+function battleSide(owner, party, isBase, cellIdx){
+  return {owner:owner, party:party, isBase:isBase, cellIdx:cellIdx,
+          counterUsed:false, dice:null, hp:{}};
+}
+function sideLabel(side){
+  return (side.owner==="player"?"あなた":"CPU") + (side.isBase ? "の本陣" : "のパーティ");
+}
+function sideAtk(side){
+  if(side.isBase) return BASE_ATK;
+  return partyAtk(side.party, side.cellIdx);
+}
+function sideAlive(side){
+  if(side.isBase) return S.baseHP[side.owner]>0;
+  return side.party.units.length>0;
+}
+function fighterHTML(side, letter){
+  var title = (side.owner==="player" ? "あなた" : "CPU") + (side.isBase ? "の本陣" : "");
+  var unitsHtml="";
+  if(side.isBase){
+    unitsHtml = '<div class="brow"><span class="face">'+iconSVG("base","#6b7280")+'</span>'
+      + '<span class="bname">本陣<small>攻'+BASE_ATK+'・リミット'+BASE_LIMIT+'</small></span>'
+      + '<span class="hp">耐 '+Math.max(0,S.baseHP[side.owner])+'/'+BASE_HP
+      + '<span class="hpbar"><i style="width:'+Math.max(0,S.baseHP[side.owner]/BASE_HP*100)+'%"></i></span></span></div>';
+  }else{
+    unitsHtml = side.party.units.map(function(u,ui){
+      var hp = side.hp[u.uid]!=null ? side.hp[u.uid] : u.def;
+      var isFront = ui===0 && side.party.units.length>1;
+      return '<div class="brow'+(isFront?" front":"")+(hp<=0?" dead":"")+'" aria-label="'
+        + (isFront?"前列 ":"") + u.name+' レベル'+u.level+' 攻撃'+u.atk+' 防御'+u.def
+        + ' 耐久'+Math.max(0,hp)+'/'+u.def+'">'
+        + '<span class="face">'+iconSVG(u.icon,u.color)+'</span>'
+        + '<span class="bname">'+u.name+'<small>Lv'+u.level+' 攻'+u.atk+' 防'+u.def+' '+ELEMENTS[u.elem].label+'</small></span>'
+        + '<span class="hp">耐 '+Math.max(0,hp)+'/'+u.def
+        + '<span class="hpbar"><i style="width:'+Math.max(0,hp/u.def*100)+'%"></i></span></span></div>';
+    }).join("");
+    if(side.party.units.length===0) unitsHtml='<div class="brow">全滅…</div>';
+  }
+  var limit = side.isBase ? BASE_LIMIT : (side.cellIdx!=null ? limitOf(side.cellIdx) : BASE_LIMIT);
+  var atkNote = side.isBase ? "攻撃力 "+BASE_ATK
+    : "合計Lv "+partyLevel(side.party)+"/"+limit+"・攻"+sideAtk(side)
+      + (side.cellIdx!=null && elemOf(side.cellIdx) ? "・土地"+ELEMENTS[elemOf(side.cellIdx)].label : "");
+  return '<div class="fname">'+title+'</div>'
+    + '<div class="bunits">'+unitsHtml+'</div>'
+    + '<div class="fighter-foot"><span class="dice" id="dice-'+letter+'">'+(side.dice?DICE_FACES[side.dice]:"🎲")+'</span>'
+    + '<span class="total">'+atkNote+'</span></div>';
+}
+
+function runBattle(fromIdx, targetIdx, isBaseAttack){
+  return new Promise(function(resolve){
+    S.busy=true; S.selectedCell=null; S.selectedHand=null; render();
+    var atkParty=S.cells[fromIdx].party;
+    var defParty=isBaseAttack?null:S.cells[targetIdx].party;
+    var battleCell=isBaseAttack?null:targetIdx;
+    var A=battleSide(atkParty.owner, atkParty, false, battleCell);
+    var B=isBaseAttack
+      ? battleSide(atkParty.owner==="player"?"cpu":"player", null, true, null)
+      : battleSide(defParty.owner, defParty, false, battleCell);
+    [A,B].forEach(function(side){
+      if(!side.isBase) side.party.units.forEach(function(u){ side.hp[u.uid]=u.def; });
+    });
+    var limit = isBaseAttack ? BASE_LIMIT : limitOf(targetIdx);
+
+    var fa=document.getElementById("fighter-a"), fb=document.getElementById("fighter-b");
+    var msg=document.getElementById("battle-msg");
+    var choices=document.getElementById("battle-choices");
+    var formationEl=document.getElementById("battle-formation");
+    var blog=document.getElementById("battle-log");
+    var okBtn=document.getElementById("battle-ok");
+    choices.innerHTML=""; formationEl.innerHTML=""; blog.innerHTML="";
+    okBtn.style.display="none";
+    battleOverlay.classList.add("show");
+
+    function paint(){
+      fa.className="fighter "+A.owner; fb.className="fighter "+B.owner;
+      fa.innerHTML=fighterHTML(A,"a"); fb.innerHTML=fighterHTML(B,"b");
+    }
+    function blogAdd(text){
+      var li=document.createElement("li"); li.textContent=text;
+      blog.appendChild(li); blog.scrollTop=blog.scrollHeight;
+    }
+    function setMsg(text){ msg.textContent=text; }
+    paint();
+    setMsg(isBaseAttack ? sideLabel(A)+"が本陣へ攻撃！" : sideLabel(A)+"が進軍して戦闘開始！");
+    blogAdd(isBaseAttack
+      ? "本陣攻撃："+sideLabel(A)+"（合計Lv "+partyLevel(A.party)+"）対 本陣（耐久 "+S.baseHP[B.owner]+"）"
+      : "戦闘マスのリミット "+limit+"。進軍側 合計Lv "+partyLevel(A.party)+" ／ 守備側 合計Lv "+partyLevel(B.party));
+
+    /* ---- instant summon ---- */
+    function instantSummon(side, foe){
+      return new Promise(function(res){
+        if(side.isBase){ res(); return; }
+        function eligible(){
+          var hand=(side.owner==="player"?S.player:S.cpu).hand;
+          return hand.filter(function(c){
+            return c.type==="monster" && c.level<=2 && partyLevel(side.party)+c.level<=limit;
+          });
+        }
+        if(side.owner==="cpu"){
+          (function step(){
+            var cands=eligible().sort(function(x,y){return y.atk+y.def-(x.atk+x.def);});
+            var foeAtk=sideAtk(foe);
+            if(cands.length===0 || (sideAtk(side)>foeAtk+3 && side.party.units.length>=2)){ res(); return; }
+            var card=cands[0];
+            doInstant(side, card);
+            paint();
+            setTimeout(step, 650);
+          })();
+          return;
+        }
+        /* player prompt, repeatable */
+        (function step(){
+          var cands=eligible();
+          if(cands.length===0){
+            setMsg("即時召喚できるカード（Lv2以下・リミット内）が手札にないよ。");
+            choices.innerHTML="";
+            var b=document.createElement("button");
+            b.type="button"; b.className="choice-btn pass";
+            b.innerHTML="<span>そのまま進む</span>";
+            b.addEventListener("click", function(){ choices.innerHTML=""; res(); });
+            choices.appendChild(b);
+            return;
+          }
+          setMsg("即時召喚できるよ！ Lv2以下・リミット"+limit+"以内（現在 合計Lv "+partyLevel(side.party)+"）");
+          choices.innerHTML="";
+          cands.forEach(function(card){
+            var b=document.createElement("button");
+            b.type="button"; b.className="choice-btn";
+            b.innerHTML="<span>「"+card.name+"」Lv"+card.level+" 攻"+card.atk+" 防"+card.def+" を即時召喚</span><span class='plus'>+Lv"+card.level+"</span>";
+            b.addEventListener("click", function(){
+              choices.innerHTML="";
+              doInstant(side, card);
+              paint();
+              step();
+            });
+            choices.appendChild(b);
+          });
+          var pass=document.createElement("button");
+          pass.type="button"; pass.className="choice-btn pass";
+          pass.innerHTML="<span>即時召喚しない（確定）</span>";
+          pass.addEventListener("click", function(){ choices.innerHTML=""; res(); });
+          choices.appendChild(pass);
+        })();
+      });
+    }
+    function doInstant(side, card){
+      var p=(side.owner==="player"?S.player:S.cpu);
+      p.hand=p.hand.filter(function(c){return c.uid!==card.uid;});
+      side.party.units.push(card);
+      side.hp[card.uid]=card.def;
+      blogAdd((side.owner==="player"?"あなた":"CPU")+"が「"+card.name+"」Lv"+card.level+" を即時召喚！（合計Lv "+partyLevel(side.party)+" / リミット "+limit+"）");
+      addLog(who(side.owner)+"が「"+card.name+"」Lv"+card.level+" を即時召喚！");
+    }
+
+    /* ---- formation ---- */
+    function formationPhase(){
+      return new Promise(function(res){
+        [A,B].forEach(function(side){
+          if(!side.isBase && side.owner==="cpu"){
+            side.party.units.sort(function(x,y){ return y.def-x.def || y.level-x.level; });
+          }
+        });
+        var playerSide = A.owner==="player" ? A : (B.owner==="player" && !B.isBase ? B : null);
+        paint();
+        if(!playerSide || playerSide.party.units.length<=1){
+          blogAdd("隊列確定。イニシアチブへ。");
+          res(); return;
+        }
+        setMsg("隊列変更：前列からダメージを受けるよ。並び替えて確定してね。");
+        function drawFormation(){
+          renderFormation(formationEl, playerSide.party, function(){ drawFormation(); paint(); }, true);
+        }
+        drawFormation();
+        choices.innerHTML="";
+        var b=document.createElement("button");
+        b.type="button"; b.className="choice-btn";
+        b.innerHTML="<span>この隊列で戦う</span>";
+        b.addEventListener("click", function(){
+          choices.innerHTML=""; formationEl.innerHTML="";
+          blogAdd("隊列確定："+playerSide.party.units.map(function(u){return u.name;}).join(" → "));
+          res();
+        });
+        choices.appendChild(b);
+      });
+    }
+
+    /* ---- initiative ---- */
+    function initiative(){
+      return new Promise(function(res){
+        setMsg("イニシアチブ！ ダイスの出目が高い方が先攻。");
+        var ticks=0;
+        var timer=setInterval(function(){
+          var da=document.getElementById("dice-a"), db=document.getElementById("dice-b");
+          if(da) da.textContent=DICE_FACES[1+Math.floor(Math.random()*6)];
+          if(db) db.textContent=DICE_FACES[1+Math.floor(Math.random()*6)];
+          if(++ticks>=9){
+            clearInterval(timer);
+            A.dice=1+Math.floor(Math.random()*6);
+            B.dice=1+Math.floor(Math.random()*6);
+            paint();
+            if(A.dice===B.dice){
+              blogAdd("イニシアチブ同値（"+A.dice+" 対 "+B.dice+"）。振り直し！");
+              setMsg("同値！ 振り直し…");
+              setTimeout(function(){ initiative().then(res); }, 700);
+              return;
+            }
+            var first = A.dice>B.dice ? A : B;
+            blogAdd("イニシアチブ "+A.dice+" 対 "+B.dice+"。"+sideLabel(first)+"が先攻！");
+            setMsg("イニシアチブ "+A.dice+" 対 "+B.dice+" — "+sideLabel(first)+"が先攻！");
+            setTimeout(function(){ res(first); }, 800);
+          }
+        }, 80);
+      });
+    }
+
+    /* ---- counter prompt ---- */
+    function askCounter(side, question, applyFn){
+      return new Promise(function(res){
+        var hand=(side.owner==="player"?S.player:S.cpu).hand;
+        var supports=hand.filter(function(c){return c.type==="support";});
+        if(side.counterUsed || supports.length===0){ res(false); return; }
+        if(side.owner==="cpu"){
+          var sorted=supports.slice().sort(function(x,y){return x.bonus-y.bonus;});
+          var pick=applyFn.pickCpu(sorted);
+          if(!pick){ res(false); return; }
+          setTimeout(function(){
+            useSupport(side, pick);
+            applyFn.apply(pick.bonus);
+            blogAdd("CPUが対抗「"+pick.name+"」！");
+            paint(); res(true);
+          }, 700);
+          return;
+        }
+        setMsg(question);
+        choices.innerHTML="";
+        supports.forEach(function(card){
+          var b=document.createElement("button");
+          b.type="button"; b.className="choice-btn";
+          b.innerHTML="<span>対抗「"+card.name+"」を使う</span><span class='plus'>"+card.bonus+"</span>";
+          b.addEventListener("click", function(){
+            choices.innerHTML="";
+            useSupport(side, card);
+            applyFn.apply(card.bonus);
+            blogAdd("あなたが対抗「"+card.name+"」！");
+            paint(); res(true);
+          });
+          choices.appendChild(b);
+        });
+        var pass=document.createElement("button");
+        pass.type="button"; pass.className="choice-btn pass";
+        pass.innerHTML="<span>使わない</span>";
+        pass.addEventListener("click", function(){ choices.innerHTML=""; res(false); });
+        choices.appendChild(pass);
+      });
+    }
+    function useSupport(side, card){
+      var p=(side.owner==="player"?S.player:S.cpu);
+      p.hand=p.hand.filter(function(c){return c.uid!==card.uid;});
+      p.discard.push(card);
+      side.counterUsed=true;
+      addLog(who(side.owner)+"が対抗「"+card.name+"」！");
+    }
+
+    /* ---- one strike ---- */
+    function strike(att, def){
+      return new Promise(function(res){
+        var dice=1+Math.floor(Math.random()*6);
+        var base=sideAtk(att);
+        var dmg=base+dice;
+        var letter = att===A ? "a" : "b";
+        var diceEl=document.getElementById("dice-"+letter);
+        if(diceEl) diceEl.textContent=DICE_FACES[dice];
+        var frontHp = def.isBase ? S.baseHP[def.owner] : def.hp[def.party.units[0].uid];
+        var frontName = def.isBase ? "本陣" : "前列「"+def.party.units[0].name+"」";
+        blogAdd(sideLabel(att)+"の攻撃：攻撃合計 "+base+" ＋ ダイス "+dice+" ＝ ダメージ "+dmg);
+        setMsg(sideLabel(att)+"の攻撃！ ダメージ "+dmg+"（攻撃合計 "+base+"＋ダイス "+dice+"）");
+
+        var totalHp = def.isBase ? S.baseHP[def.owner]
+          : def.party.units.reduce(function(s,u){return s+def.hp[u.uid];},0);
+        var chain=Promise.resolve();
+        /* defender may reduce if the front would fall or the party is near wipe */
+        if(dmg>=frontHp || totalHp-dmg<=3){
+          chain=chain.then(function(){
+            return askCounter(def,
+              "前列が倒れてしまう！ 対抗でダメージ "+dmg+" を減らす？",
+              { pickCpu:function(sorted){
+                  for(var k=0;k<sorted.length;k++) if(dmg-sorted[k].bonus<frontHp) return sorted[k];
+                  return null;
+                },
+                apply:function(bonus){ dmg=Math.max(0,dmg-bonus); blogAdd("対抗でダメージが "+dmg+" に減少。"); } });
+          });
+        }
+        /* attacker may boost if just short of felling the front or wiping the party */
+        chain=chain.then(function(){
+          if(dmg>=totalHp) return;
+          var attSupports=(att.owner==="player"?S.player:S.cpu).hand.filter(function(c){return c.type==="support";});
+          var maxBonus=attSupports.reduce(function(m,c){return Math.max(m,c.bonus);},0);
+          if(maxBonus===0) return;
+          if(dmg<frontHp && dmg+maxBonus<frontHp && dmg+maxBonus<totalHp) return;
+          if(dmg>=frontHp && dmg+maxBonus<totalHp) return;
+          return askCounter(att,
+            "対抗で攻撃を強める？（ダメージ"+dmg+"／"+frontName+"耐久"+frontHp+"・合計耐久"+totalHp+"）",
+            { pickCpu:function(sorted){
+                for(var k=0;k<sorted.length;k++) if(dmg+sorted[k].bonus>=frontHp || dmg+sorted[k].bonus>=totalHp) return sorted[k];
+                return null;
+              },
+              apply:function(bonus){ dmg+=bonus; blogAdd("対抗でダメージが "+dmg+" に増加。"); } });
+        });
+        chain.then(function(){
+          setTimeout(function(){
+            applyDamage(att, def, dmg);
+            paint();
+            setTimeout(res, 750);
+          }, 450);
+        });
+      });
+    }
+    function applyDamage(att, def, dmg){
+      if(def.isBase){
+        S.baseHP[def.owner]-=dmg;
+        blogAdd("本陣に "+dmg+" ダメージ！ 耐久は残り "+Math.max(0,S.baseHP[def.owner])+"。");
+        setMsg("本陣に "+dmg+" ダメージ！（耐久 残り "+Math.max(0,S.baseHP[def.owner])+"）");
+        render();
+        return;
+      }
+      var remaining=dmg;
+      while(remaining>0 && def.party.units.length>0){
+        var front=def.party.units[0];
+        var hp=def.hp[front.uid];
+        if(remaining>=hp){
+          remaining-=hp;
+          def.hp[front.uid]=0;
+          def.party.units.shift();
+          (def.owner==="player"?S.player:S.cpu).discard.push(front);
+          blogAdd("「"+front.name+"」Lv"+front.level+" が倒れた！"+(remaining>0?" 残りダメージ "+remaining+" が次の列へ。":""));
+        }else{
+          def.hp[front.uid]=hp-remaining;
+          blogAdd("前列「"+front.name+"」が "+remaining+" ダメージを受けて耐えた（耐久 残り "+def.hp[front.uid]+"）。");
+          remaining=0;
+        }
+      }
+      if(def.party.units.length===0){
+        setMsg(sideLabel(def)+"は全滅！");
+      }else{
+        setMsg(sideLabel(att)+"の攻撃で "+dmg+" ダメージ！");
+      }
+    }
+
+    /* ---- main battle flow ---- */
+    (async function(){
+      await sleep(600);
+      await instantSummon(A, B);
+      await instantSummon(B, A);
+      choices.innerHTML="";
+      await formationPhase();
+      var first=await initiative();
+      var second = first===A ? B : A;
+      var round=0;
+      while(sideAlive(A) && sideAlive(B) && round<MAX_BATTLE_ROUNDS){
+        round++;
+        blogAdd("— ラウンド "+round+" —");
+        await strike(first, second);
+        if(!sideAlive(A) || !sideAlive(B)) break;
+        await strike(second, first);
+      }
+      finish(round);
+    })();
+
+    function finish(round){
+      choices.innerHTML=""; formationEl.innerHTML="";
+      var gameEnd=null, resultText="";
+      if(isBaseAttack){
+        atkParty.moved=true;
+        if(S.baseHP[B.owner]<=0){
+          gameEnd=A.owner;
+          resultText="🏰 "+sideLabel(B)+"陥落！ "+(A.owner==="player"?"あなたの勝利！":"CPUの勝利…");
+          addLog("🏰 "+who(A.owner)+"が本陣を陥落させた！");
+        }else if(!sideAlive(A)){
+          S.cells[fromIdx].party=null;
+          resultText=sideLabel(A)+"は全滅… 本陣は耐久 "+S.baseHP[B.owner]+" で持ちこたえた。";
+          addLog(who(B.owner)+"の本陣が攻め手を返り討ち！");
+        }else{
+          resultText="本陣は耐久 "+S.baseHP[B.owner]+" で持ちこたえた。"+sideLabel(A)+"はその場に残る。";
+          addLog(who(A.owner)+"の本陣攻撃は持ちこたえられた（本陣耐久 "+S.baseHP[B.owner]+"）。");
+        }
+      }else{
+        if(!sideAlive(B) && sideAlive(A)){
+          S.cells[targetIdx].party=atkParty;
+          S.cells[fromIdx].party=null;
+          atkParty.moved=true;
+          resultText=sideLabel(B)+"を全滅させてマスを占領！（合計Lv "+partyLevel(atkParty)+" / リミット "+limit+"）";
+          addLog(who(A.owner)+"のパーティが敵を全滅させて占領！");
+        }else if(!sideAlive(A) && sideAlive(B)){
+          S.cells[fromIdx].party=null;
+          resultText=sideLabel(A)+"は全滅… 守備側がマスを守り切った。";
+          addLog(who(B.owner)+"のパーティが守り切った！");
+        }else if(!sideAlive(A) && !sideAlive(B)){
+          S.cells[fromIdx].party=null;
+          S.cells[targetIdx].party=null;
+          resultText="両パーティとも全滅！ マスは無人になった。";
+          addLog("両パーティ全滅。マスは無人になった。");
+        }else{
+          atkParty.moved=true;
+          resultText=round+"ラウンドでも決着つかず。進軍側は元のマスへ後退。";
+          addLog("決着つかず、"+who(A.owner)+"のパーティは後退。");
+        }
+      }
+      blogAdd(resultText);
+      setMsg(resultText);
+      fa.classList.toggle("winner", sideAlive(A) && (!sideAlive(B) || (isBaseAttack && S.baseHP[B.owner]<=0)));
+      fb.classList.toggle("winner", sideAlive(B) && !sideAlive(A));
+      fa.classList.toggle("loser", !sideAlive(A));
+      fb.classList.toggle("loser", !sideAlive(B) || (isBaseAttack && S.baseHP[B.owner]<=0));
+      paint();
+      S.busy=false;
+      okBtn.style.display="";
+      okBtn.onclick=function(){
+        battleOverlay.classList.remove("show");
+        render();
+        if(gameEnd) endGame(gameEnd, "本陣陥落");
+        resolve();
+      };
+      render();
+    }
+  });
+}
+
+/* ================= CPU ================= */
+function cpuAdjust(){
+  var lands=S.cpu.hand.filter(function(c){return c.type==="land";});
+  var supports=S.cpu.hand.filter(function(c){return c.type==="support";});
+  var monsters=S.cpu.hand.filter(function(c){return c.type==="monster";});
+  var toDiscard=[];
+  if(lands.length>2) toDiscard=toDiscard.concat(lands.slice().sort(function(a,b){return a.limit-b.limit;}).slice(0,lands.length-2));
+  if(supports.length>2) toDiscard=toDiscard.concat(supports.slice(0,supports.length-2));
+  if(monsters.length===0){
+    /* clogged with no monsters: dump lands/supports to redraw */
+    toDiscard=toDiscard.concat(lands.slice(0,2), supports.slice(0,2));
+  }else if(monsters.length>4){
+    var high=monsters.filter(function(c){return c.level>=5;}).sort(function(a,b){return b.level-a.level;});
+    toDiscard=toDiscard.concat(high.slice(0,monsters.length-4));
+  }
+  var ids={}; toDiscard.forEach(function(c){ids[c.uid]=true;});
+  S.cpu.hand=S.cpu.hand.filter(function(c){return !ids[c.uid];});
+  S.cpu.discard=S.cpu.discard.concat(toDiscard);
+  drawTo(S.cpu);
+}
+function cpuPlayLand(){
+  if(S.cpu.landPlayed) return false;
+  var lands=S.cpu.hand.filter(function(c){return c.type==="land";});
+  if(lands.length===0) return false;
+  var best=null;
+  lands.forEach(function(card){
+    var validCells=landCells("cpu", card);
+    for(var vi=0;vi<validCells.length;vi++){
+      var i=validCells[vi];
+      var cell=S.cells[i];
+      var score=Math.random()*0.5;
+      if(cell.land && cell.land.owner==="cpu" && cell.land.limit>=card.limit) score-=3;
+      if(cell.party && cell.party.owner==="cpu"){
+        score+=3;
+        if(partyLevel(cell.party)>=limitOf(i)-1 && card.limit>limitOf(i)) score+=3;
+        cell.party.units.forEach(function(u){ if(u.elem===card.elem) score+=1.2; });
+      }else if(cell.party && cell.party.owner==="player"){
+        /* overwrite to strip their element bonus / summon point */
+        if(cell.land && cell.land.owner==="player") score+=2.5;
+        else score-=1;
+      }else{
+        /* empty: prefer advancing columns and home row */
+        score+=rowOf(i)*0.7;
+        var ahead = rowOf(i)<3 ? S.cells[idx(rowOf(i)+1,colOf(i))].party : null;
+        if(ahead && ahead.owner==="player") score-=1.5;
+        var behind = rowOf(i)>0 ? S.cells[idx(rowOf(i)-1,colOf(i))].party : null;
+        if(behind && behind.owner==="cpu") score+=2;
+        if(rowOf(i)===0) score+=1;
+      }
+      score+=card.limit*0.15;
+      if(!best || score>best.score) best={card:card, cell:i, score:score};
+    }
+  });
+  if(!best || best.score<2) return false;
+  S.cpu.hand=S.cpu.hand.filter(function(c){return c.uid!==best.card.uid;});
+  placeLand("cpu", best.cell, best.card);
+  S.actingCell=best.cell;
+  return true;
+}
+function cpuSummonStep(){
+  var cands=S.cpu.hand.filter(function(c){return c.type==="monster" && c.level<=S.cpu.power;});
+  if(cands.length===0) return false;
+  var best=null;
+  cands.forEach(function(card){
+    summonCells("cpu", card).forEach(function(i){
+      var cell=S.cells[i];
+      var score=card.atk*1.4+card.def+card.level+Math.random()*0.8;
+      score+=rowOf(i)*1.2;                       /* forward summon points are valuable */
+      if(cell.party) score+=2;                   /* reinforce existing party */
+      if(elemOf(i)===card.elem) score+=1.5;
+      if(card.level<=2) score-=1;                /* keep some low levels for instant summon */
+      if(!best || score>best.score) best={card:card, cell:i, score:score};
+    });
+  });
+  if(!best) return false;
+  /* hold back a lone Lv<=2 if it is the only instant-summon material and power is plentiful */
+  S.cpu.hand=S.cpu.hand.filter(function(c){return c.uid!==best.card.uid;});
+  S.cpu.power-=best.card.level;
+  summonUnit("cpu", best.cell, best.card);
+  S.actingCell=best.cell;
+  return true;
+}
+async function cpuTurn(){
+  await sleep(650);
+  if(S.over) return;
+  cpuAdjust();
+  S.cpu.power=SUMMON_POWER;
+  S.cpu.landPlayed=false;
+  S.cells.forEach(function(cell){
+    if(cell.party && cell.party.owner==="cpu"){
+      cell.party.moved=false; cell.party.summoned=false;
+      cell.party.units.sort(function(x,y){return y.def-x.def || y.level-x.level;});
+    }
+  });
+
+  if(cpuPlayLand()){ render(); await sleep(750); S.actingCell=null; }
+  while(cpuSummonStep()){
+    render(); await sleep(700); S.actingCell=null;
+    if(S.over) return;
+  }
+  render();
+
+  /* move parties, frontmost first */
+  var order=[];
+  S.cells.forEach(function(cell,i){
+    if(cell.party && cell.party.owner==="cpu" && !cell.party.summoned) order.push(i);
+  });
+  order.sort(function(a,b){return rowOf(b)-rowOf(a);});
+  for(var k=0;k<order.length;k++){
+    if(S.over) return;
+    var i=order[k];
+    var party=S.cells[i].party;
+    if(!party || party.owner!=="cpu" || party.moved || party.summoned) continue;
+    S.actingCell=i; render(); await sleep(550);
+    if(rowOf(i)===3){
+      if(partyAtk(party,null)>=5){
+        S.actingCell=null;
+        await runBattle(i, null, true);
+        if(S.over) return;
+        continue;
+      }
+      party.moved=true; S.actingCell=null; render(); continue;
+    }
+    var acted=await cpuMoveParty(i, party);
+    if(S.over) return;
+    if(!acted) party.moved=true;
+    S.actingCell=null; render(); await sleep(350);
+  }
+
+  cpuAdjust();
+  S.turn++;
+  if(S.turn>MAX_TURNS){ judgeByProgress(); return; }
+  S.player.power=SUMMON_POWER;
+  S.player.landPlayed=false;
+  S.cells.forEach(function(cell){
+    if(cell.party && cell.party.owner==="player"){ cell.party.moved=false; cell.party.summoned=false; }
+  });
+  S.phase="adjustStart"; S.discardSel={}; S.selectedHand=null; S.selectedCell=null;
+  addLog("ターン"+S.turn+"。あなたの番だよ。");
+  render();
+}
+async function cpuMoveParty(i, party){
+  var fwd=idx(rowOf(i)+1, colOf(i));
+  var fwdCell=S.cells[fwd];
+  if(!fwdCell.party && partyLevel(party)<=limitOf(fwd)){
+    S.cells[fwd].party=party; S.cells[i].party=null; party.moved=true;
+    addLog(who("cpu")+"のパーティ（合計Lv "+partyLevel(party)+"）が進軍。");
+    return true;
+  }
+  if(fwdCell.party && fwdCell.party.owner==="player" && partyLevel(party)<=limitOf(fwd)){
+    var myAtk=partyAtk(party,fwd), foeAtk=partyAtk(fwdCell.party,fwd);
+    if(myAtk+3>=partyDef(fwdCell.party)*0.8 || myAtk>=foeAtk-2){
+      S.actingCell=null;
+      await runBattle(i, fwd, false);
+      return true;
+    }
+  }
+  /* sideways: open a forward path, merge, or attack a weaker foe */
+  var sides=neighbors(i).filter(function(n){return rowOf(n)===rowOf(i);});
+  for(var s=0;s<sides.length;s++){
+    var n=sides[s], cell=S.cells[n];
+    if(!cell.party && partyLevel(party)<=limitOf(n)
+       && rowOf(n)<3 && !S.cells[idx(rowOf(n)+1,colOf(n))].party){
+      S.cells[n].party=party; S.cells[i].party=null; party.moved=true;
+      addLog(who("cpu")+"のパーティが横へ移動。");
+      return true;
+    }
+  }
+  for(var s2=0;s2<sides.length;s2++){
+    var n2=sides[s2], cell2=S.cells[n2];
+    if(cell2.party && cell2.party.owner==="cpu"
+       && partyLevel(party)+partyLevel(cell2.party)<=limitOf(n2)){
+      cell2.party.units=cell2.party.units.concat(party.units);
+      cell2.party.units.sort(function(x,y){return y.def-x.def;});
+      S.cells[i].party=null;
+      addLog(who("cpu")+"のパーティが合流！ 合計Lv "+partyLevel(cell2.party)+"。");
+      return true;
+    }
+  }
+  for(var s3=0;s3<sides.length;s3++){
+    var n3=sides[s3], cell3=S.cells[n3];
+    if(cell3.party && cell3.party.owner==="player" && partyLevel(party)<=limitOf(n3)
+       && partyAtk(party,n3)>=partyAtk(cell3.party,n3)+2){
+      S.actingCell=null;
+      await runBattle(i, n3, false);
+      return true;
+    }
+  }
+  return false;
+}
+function judgeByProgress(){
+  function score(owner){
+    var s=(BASE_HP - S.baseHP[owner==="player"?"cpu":"player"])*3;
+    S.cells.forEach(function(cell,i){
+      if(!cell.party || cell.party.owner!==owner) return;
+      var advance = owner==="player" ? (4-rowOf(i)) : (rowOf(i)+1);
+      s += advance*2 + partyLevel(cell.party);
+    });
+    return s;
+  }
+  var p=score("player"), c=score("cpu");
+  if(p>c) endGame("player","判定勝ち（スコア "+p+" 対 "+c+"）");
+  else if(c>p) endGame("cpu","判定負け（スコア "+p+" 対 "+c+"）");
+  else endGame("draw","スコア "+p+" 対 "+c+" で互角");
+}
+function endGame(winner, reason){
+  S.over=true; S.phase="over"; S.busy=false;
+  render();
+  var title, emoji, msg;
+  if(winner==="player"){ emoji="🏆"; title="勝利！"; msg=reason+"。お見事、相手本陣を落としたね！"; }
+  else if(winner==="cpu"){ emoji="💀"; title="敗北…"; msg=reason+"。次は土地のリミットと隊列、即時召喚のタイミングを狙ってみよう。"; }
+  else { emoji="🤝"; title="引き分け"; msg=reason+"。互角の戦いだったね。"; }
+  document.getElementById("result-emoji").textContent=emoji;
+  document.getElementById("result-title").textContent=title;
+  document.getElementById("result-msg").textContent=msg;
+  setTimeout(function(){ document.getElementById("result-overlay").classList.add("show"); }, 350);
+}
+
+/* ================= misc buttons ================= */
+document.getElementById("help-btn").addEventListener("click", function(){
+  document.getElementById("help-overlay").classList.add("show");
+});
+document.getElementById("help-close").addEventListener("click", function(){
+  document.getElementById("help-overlay").classList.remove("show");
+});
+var restartArm=false, restartTimer=null;
+document.getElementById("restart-btn").addEventListener("click", function(){
+  var b=this;
+  if(!restartArm){
+    restartArm=true; b.textContent="本当に最初から？";
+    restartTimer=setTimeout(function(){ restartArm=false; b.textContent="もう一度"; }, 2600);
+    return;
+  }
+  clearTimeout(restartTimer); restartArm=false; b.textContent="もう一度";
+  document.getElementById("result-overlay").classList.remove("show");
+  newGame();
+});
+document.getElementById("result-restart").addEventListener("click", function(){
+  document.getElementById("result-overlay").classList.remove("show");
+  newGame();
+});
+
+newGame();
+</script>
+</body>
+</html>
