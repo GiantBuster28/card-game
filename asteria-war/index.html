@@ -1,0 +1,1729 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>蒼天の王冠 〜アステリア戦記〜</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@600;800&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#e9e2d0; --panel:#f7f1de; --panel2:#efe5cb; --ink:#2b2418; --muted:#6f6350;
+  --line:#c9b98f; --gold:#b8860b; --gold2:#d9a441; --red:#a83a32; --blue:#2f6fb2; --green:#3d8b57;
+  --btn:#3a3122; --btn-ink:#f7ecd2; --shadow:0 10px 28px rgba(60,45,15,.18);
+  --map-bg1:#e6d7ae; --map-bg2:#cdbb8a;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#141a24; --panel:#1e2735; --panel2:#263144; --ink:#ece2c8; --muted:#a99f88;
+    --line:#46536a; --gold:#e0aa3e; --gold2:#f0c05a; --btn:#e8dcc0; --btn-ink:#241d10;
+    --shadow:0 10px 28px rgba(0,0,0,.45); --map-bg1:#27334a; --map-bg2:#1a2334;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Zen Kaku Gothic New",sans-serif;
+  padding-bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 76px)}
+button{font-family:inherit;cursor:pointer;min-height:44px}
+button:disabled{opacity:.42;cursor:not-allowed}
+h1,h2,h3,.serif{font-family:"Shippori Mincho B1",serif}
+.wrap{max-width:1180px;margin:0 auto;padding:14px 14px 28px}
+
+/* ---------- start screen ---------- */
+.start{max-width:920px;margin:0 auto;padding:26px 16px 40px}
+.crest{display:flex;justify-content:center;margin:6px 0 2px}
+.game-title{text-align:center;font-size:clamp(38px,9vw,64px);margin:4px 0 0;letter-spacing:.08em;line-height:1.15}
+.game-sub{text-align:center;color:var(--muted);font-weight:700;letter-spacing:.28em;margin:6px 0 4px;font-size:13px}
+.story{text-align:center;max-width:640px;margin:14px auto 22px;line-height:1.9;color:var(--ink)}
+.story b{color:var(--gold)}
+.sec-label{font-weight:900;letter-spacing:.14em;margin:22px 0 10px;display:flex;align-items:center;gap:10px}
+.sec-label::after{content:"";flex:1;height:1px;background:var(--line)}
+.kingdoms{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.kcard{text-align:left;background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:16px;color:var(--ink);box-shadow:var(--shadow);transition:border-color .15s,transform .15s}
+.kcard:hover{transform:translateY(-2px)}
+.kcard.sel{border-color:var(--gold2);outline:2px solid var(--gold2);outline-offset:-5px}
+.kcard .emblem{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;color:#fff;margin-bottom:10px}
+.kcard h3{margin:0 0 2px;font-size:20px}
+.kcard .leader{color:var(--muted);font-weight:700;font-size:13px;margin-bottom:8px}
+.kcard p{margin:0;font-size:13.5px;line-height:1.65}
+.kcard .trait{margin-top:10px;font-size:12.5px;font-weight:900;color:var(--gold)}
+.diff{display:flex;gap:10px;flex-wrap:wrap}
+.diff button{flex:1;min-width:100px;border-radius:12px;border:2px solid var(--line);background:var(--panel);color:var(--ink);font-weight:900;font-size:16px;padding:10px}
+.diff button.sel{border-color:var(--gold2);background:var(--panel2);color:var(--gold)}
+.diff small{display:block;font-weight:700;color:var(--muted);font-size:11.5px;margin-top:2px}
+.start-btn{display:block;width:100%;margin-top:26px;padding:16px;font-size:21px;font-weight:900;letter-spacing:.2em;
+  border:none;border-radius:14px;background:linear-gradient(180deg,var(--gold2),var(--gold));color:#2a1f05;box-shadow:var(--shadow)}
+.howto{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px 20px;margin-top:22px;line-height:1.85;font-size:14.5px}
+.howto h3{margin:0 0 8px}
+.howto ul{margin:0;padding-left:1.3em}
+@media(max-width:640px){.kingdoms{grid-template-columns:1fr}.kcard{display:grid;grid-template-columns:54px 1fr;column-gap:14px}
+  .kcard .emblem{grid-row:span 4;margin:0}}
+
+/* ---------- game ---------- */
+.hidden{display:none!important}
+.topbar{position:sticky;top:0;z-index:30;background:var(--panel);border-bottom:2px solid var(--line);
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px}
+.stat{display:flex;align-items:center;gap:6px;font-weight:900;font-size:15px;background:var(--panel2);
+  border:1px solid var(--line);border-radius:999px;padding:5px 12px;white-space:nowrap}
+.stat svg{flex:none}
+.stat small{color:var(--muted);font-weight:700}
+.topbar .spacer{flex:1}
+.icon-btn{border:1px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:999px;
+  padding:6px 14px;font-weight:900;font-size:13px;min-height:38px}
+.objective{text-align:center;font-weight:700;color:var(--muted);margin:12px 4px 2px;font-size:14px;line-height:1.6}
+.objective b{color:var(--gold)}
+.layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);gap:16px;align-items:start;margin-top:10px}
+@media(max-width:860px){.layout{grid-template-columns:1fr}}
+.mapbox{background:linear-gradient(160deg,var(--map-bg1),var(--map-bg2));border:2px solid var(--line);
+  border-radius:18px;padding:8px;box-shadow:var(--shadow)}
+.mapbox svg{width:100%;height:auto;display:block}
+.terr{cursor:pointer;stroke:rgba(43,36,24,.55);stroke-width:2.5;transition:filter .15s}
+.terr:hover{filter:brightness(1.12)}
+.terr:focus{outline:none;stroke:#ffd75e;stroke-width:5}
+.terr.selected{stroke:#ffd75e;stroke-width:6}
+.terr.targetable{stroke:#fff;stroke-width:5;stroke-dasharray:14 9;animation:dash 1s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-23}}
+@media (prefers-reduced-motion: reduce){.terr.targetable{animation:none}.kcard:hover{transform:none}}
+.tname{font-family:"Shippori Mincho B1",serif;font-weight:800;fill:#fff;paint-order:stroke;stroke:rgba(0,0,0,.45);stroke-width:4px;text-anchor:middle;pointer-events:none}
+.ttroops{font-weight:900;fill:#fff;paint-order:stroke;stroke:rgba(0,0,0,.5);stroke-width:4px;text-anchor:middle;pointer-events:none}
+.ticon{pointer-events:none}
+.legend{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.legend span{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:900;background:var(--panel);
+  border:1px solid var(--line);border-radius:999px;padding:4px 11px}
+.dot{width:12px;height:12px;border-radius:3px;display:inline-block}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:var(--shadow)}
+.panel h2{margin:0;font-size:24px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.owner-tag{font-size:12px;font-weight:900;color:#fff;border-radius:999px;padding:3px 10px;font-family:"Zen Kaku Gothic New",sans-serif}
+.terr-meta{color:var(--muted);font-weight:700;font-size:13.5px;margin:4px 0 12px;line-height:1.7}
+.kv{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+.kv div{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:8px 4px;text-align:center}
+.kv b{display:block;font-size:18px}
+.kv small{color:var(--muted);font-weight:700;font-size:11px}
+.hero-card{display:flex;gap:12px;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+.hero-face{width:52px;height:52px;flex:none;border-radius:50%;display:grid;place-items:center;color:#fff;
+  font-family:"Shippori Mincho B1",serif;font-weight:800;font-size:24px;border:2px solid var(--gold2)}
+.hero-card h4{margin:0;font-size:16.5px}
+.hero-card .ht{color:var(--muted);font-size:12px;font-weight:700}
+.bars{margin-top:7px;display:grid;gap:3px}
+.bar-row{display:grid;grid-template-columns:52px 1fr 30px;align-items:center;gap:7px;font-size:12px;font-weight:900}
+.bar{height:8px;background:rgba(127,127,127,.25);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px}
+.skill{font-size:12.5px;font-weight:900;color:var(--gold);margin-top:6px}
+.no-hero{color:var(--muted);font-weight:700;font-size:13.5px;margin-bottom:10px}
+.cmds{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+.cmd{border:2px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:14px;padding:11px 10px;text-align:left}
+.cmd b{font-size:16.5px;display:block}
+.cmd small{color:var(--muted);font-weight:700;font-size:12px;line-height:1.5;display:block;margin-top:2px}
+.cmd.attack{border-color:var(--red)}
+.cmd.attack b{color:var(--red)}
+.cmd.armed{background:var(--red);color:#fff;border-color:var(--red)}
+.cmd.armed b,.cmd.armed small{color:#fff}
+.acted-note{background:var(--panel2);border:1px dashed var(--line);border-radius:12px;padding:10px 12px;font-weight:700;font-size:13.5px;color:var(--muted);margin-top:6px;line-height:1.6}
+.logbox{margin-top:16px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px 16px}
+.logbox h3{margin:0 0 8px;font-size:17px}
+.log{max-height:230px;overflow-y:auto;display:grid;gap:6px;font-size:13.5px;line-height:1.6}
+.log div{border-bottom:1px dotted var(--line);padding-bottom:5px}
+.log .turn-head{font-weight:900;color:var(--gold);border:none;padding-top:4px}
+.endbar{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--panel);border-top:2px solid var(--line);
+  padding:10px 14px calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  display:flex;gap:12px;align-items:center}
+.endbar .hint{flex:1;font-weight:700;font-size:13px;color:var(--muted);line-height:1.5;min-width:0}
+.end-btn{flex:none;border:none;border-radius:14px;padding:14px 26px;font-size:18px;font-weight:900;letter-spacing:.12em;
+  background:linear-gradient(180deg,var(--gold2),var(--gold));color:#2a1f05;box-shadow:var(--shadow)}
+@media(max-width:520px){.endbar .hint{display:none}.end-btn{flex:1}}
+
+/* ---------- modal ---------- */
+.overlay{position:fixed;inset:0;z-index:60;background:rgba(20,14,4,.62);display:grid;place-items:center;padding:16px}
+.modal{background:var(--panel);color:var(--ink);border:2px solid var(--gold2);border-radius:20px;max-width:560px;width:100%;
+  max-height:calc(100dvh - 40px);overflow-y:auto;padding:20px;box-shadow:var(--shadow)}
+.modal h2{margin:0 0 6px;font-size:24px;text-align:center}
+.modal .lead{text-align:center;color:var(--muted);font-weight:700;line-height:1.7;margin:0 0 14px}
+.vs{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:stretch;margin-bottom:12px}
+.side{border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center;background:var(--panel2)}
+.side .fname{font-size:12px;font-weight:900;color:#fff;border-radius:999px;padding:2px 9px;display:inline-block}
+.side h4{margin:7px 0 2px;font-size:17px}
+.side .hero-name{font-size:13px;font-weight:700;color:var(--muted)}
+.side .num{font-size:27px;font-weight:900;margin:6px 0 4px}
+.hpbar{height:11px;background:rgba(127,127,127,.3);border-radius:99px;overflow:hidden}
+.hpbar i{display:block;height:100%;transition:width .45s ease}
+.vs-mid{display:grid;place-items:center;font-family:"Shippori Mincho B1",serif;font-weight:800;font-size:22px;color:var(--red)}
+.battle-log{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:11px 13px;
+  height:150px;overflow-y:auto;font-size:13.5px;line-height:1.75;display:grid;align-content:start;gap:2px}
+.modal-btns{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+.modal-btns button{flex:1;min-width:120px;border-radius:12px;padding:13px;font-size:16px;font-weight:900;border:2px solid var(--line);background:var(--panel2);color:var(--ink)}
+.modal-btns .primary{border:none;background:linear-gradient(180deg,var(--gold2),var(--gold));color:#2a1f05}
+.modal-btns .danger{border-color:var(--red);color:var(--red)}
+input[type=range]{width:100%;height:44px;accent-color:var(--gold)}
+.slider-num{text-align:center;font-size:30px;font-weight:900;margin:2px 0}
+.slider-num small{font-size:14px;color:var(--muted)}
+.quick{display:flex;gap:8px;margin:4px 0 6px}
+.quick button{flex:1;border:1px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:10px;font-weight:900}
+.result-big{text-align:center;font-family:"Shippori Mincho B1",serif;font-size:34px;font-weight:800;margin:8px 0}
+.check-line{display:flex;gap:10px;align-items:center;font-weight:700;font-size:14.5px;padding:10px 2px;cursor:pointer}
+.check-line input{width:22px;height:22px;accent-color:var(--gold)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  z-index:70;background:var(--btn);color:var(--btn-ink);font-weight:900;border-radius:999px;padding:11px 20px;
+  box-shadow:var(--shadow);font-size:14.5px;max-width:92vw;text-align:center;opacity:0;pointer-events:none;transition:opacity .25s}
+.toast.show{opacity:1}
+
+/* ---------- tactical battle phase ---------- */
+.bt-overlay{position:fixed;inset:0;z-index:65;background:rgba(18,13,4,.78);overflow-y:auto;
+  padding:10px 8px calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.bt-wrap{max-width:560px;margin:0 auto;background:var(--panel);color:var(--ink);
+  border:2px solid var(--gold2);border-radius:18px;padding:12px 12px 14px;box-shadow:var(--shadow)}
+.bt-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bt-head h2{margin:0;font-size:19px;flex:1;min-width:120px;white-space:nowrap}
+.bt-phase{font-weight:900;font-size:12px;white-space:nowrap;border-radius:999px;padding:5px 12px;background:var(--panel2);border:1px solid var(--line)}
+.bt-phase.enemy{color:var(--red);border-color:var(--red)}
+.bt-versus{display:flex;gap:8px;margin:7px 0}
+.bt-side{flex:1;border:1px solid var(--line);border-radius:12px;padding:5px 10px;background:var(--panel2);text-align:center;min-width:0}
+.bt-side .fname{font-size:11.5px;font-weight:900;color:#fff;border-radius:999px;padding:2px 8px;display:inline-block}
+.bt-side .num{font-size:19px;font-weight:900;line-height:1.25}
+.bt-side small{color:var(--muted);font-weight:700;font-size:11.5px}
+.bt-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin:0 auto;
+  width:min(94vw,440px,calc((100dvh - 385px)*7/9));min-width:280px}
+.bt-cell{position:relative;aspect-ratio:1;border:1px solid rgba(60,45,15,.35);border-radius:7px;padding:0;
+  min-height:0;display:grid;place-items:center;background:#cdbb85;overflow:hidden}
+.bt-cell.forest{background:#7fae6d}.bt-cell.hill{background:#b39d74}
+.bt-cell.water{background:#7fb2c9}.bt-cell.castle{background:#a2937a;
+  box-shadow:inset 0 0 0 3px rgba(90,70,30,.55)}
+.bt-terr{position:absolute;left:3px;top:1px;font-size:10.5px;font-weight:900;color:rgba(43,36,24,.72);pointer-events:none}
+.bt-cell.movable{box-shadow:inset 0 0 0 3px #2f6fb2,inset 0 0 0 99px rgba(47,111,178,.32);cursor:pointer}
+.bt-cell.targetable{box-shadow:inset 0 0 0 3px #c0392b;cursor:pointer}
+.bt-cell.skill-target{box-shadow:inset 0 0 0 3px #7a4fa3;cursor:pointer}
+.bt-cell.selected{box-shadow:inset 0 0 0 4px #ffd75e}
+.bt-unit{width:82%;height:82%;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  color:#fff;border:2.5px solid rgba(255,255,255,.9);box-shadow:0 2px 6px rgba(0,0,0,.35);pointer-events:none;line-height:1}
+.bt-unit .glyph{font-family:"Shippori Mincho B1",serif;font-weight:800;font-size:clamp(15px,4.6vw,21px)}
+.bt-unit .uhp{font-size:9.5px;font-weight:900;margin-top:1px}
+.bt-unit.hero{border-color:#ffd75e;border-width:3.5px}
+.bt-unit.acted{filter:grayscale(.75);opacity:.55}
+.bt-hpbar{position:absolute;left:8%;right:8%;bottom:3px;height:5px;background:rgba(0,0,0,.4);border-radius:99px;overflow:hidden;pointer-events:none}
+.bt-hpbar i{display:block;height:100%;background:#58c472}
+.bt-dmg{position:absolute;inset:0;display:grid;place-items:center;font-weight:900;font-size:19px;color:#fff;
+  text-shadow:0 1px 3px #000,0 0 8px rgba(192,57,43,.9);pointer-events:none;animation:btpop .55s ease}
+@keyframes btpop{0%{transform:scale(.6);opacity:0}35%{transform:scale(1.25);opacity:1}100%{transform:scale(1);opacity:1}}
+.bt-cell.hit{animation:bthit .5s ease}
+@keyframes bthit{0%,100%{filter:none}30%{filter:brightness(1.7) saturate(2)}}
+@media (prefers-reduced-motion: reduce){.bt-dmg,.bt-cell.hit{animation:none}}
+.bt-info{margin-top:10px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;
+  padding:7px 11px;font-size:13px;font-weight:700;line-height:1.5;min-height:46px}
+.bt-info b{font-size:15px}
+.bt-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}
+.bt-actions button{flex:1 1 0;min-width:62px;border-radius:11px;padding:10px 3px;font-size:14.5px;font-weight:900;
+  border:2px solid var(--line);background:var(--panel2);color:var(--ink)}
+.bt-actions .primary{border:none;background:linear-gradient(180deg,var(--gold2),var(--gold));color:#2a1f05}
+.bt-actions .danger{border-color:var(--red);color:var(--red)}
+.bt-actions .danger.armed{background:var(--red);color:#fff}
+.bt-actions .toggled{border-color:var(--gold2);color:var(--gold);background:var(--panel)}
+.bt-log{margin-top:8px;height:48px;overflow-y:auto;font-size:12.5px;line-height:1.6;color:var(--muted);
+  border-top:1px dotted var(--line);padding-top:6px}
+.bt-result{text-align:center;font-family:"Shippori Mincho B1",serif;font-size:30px;font-weight:800;margin:10px 0 2px}
+</style>
+</head>
+<body>
+
+<!-- ===== start screen ===== -->
+<div id="startScreen" class="start">
+  <div class="crest" aria-hidden="true">
+    <svg width="72" height="56" viewBox="0 0 72 56"><path d="M6 48 L10 16 L24 32 L36 8 L48 32 L62 16 L66 48 Z" fill="#d9a441" stroke="#8a6210" stroke-width="2.5" stroke-linejoin="round"/><circle cx="10" cy="12" r="5" fill="#d9a441" stroke="#8a6210" stroke-width="2"/><circle cx="36" cy="5" r="5" fill="#d9a441" stroke="#8a6210" stroke-width="2"/><circle cx="62" cy="12" r="5" fill="#d9a441" stroke="#8a6210" stroke-width="2"/><rect x="6" y="48" width="60" height="6" rx="2" fill="#8a6210"/><circle cx="36" cy="38" r="5" fill="#2f6fb2"/></svg>
+  </div>
+  <h1 class="game-title">蒼天の王冠</h1>
+  <p class="game-sub">アステリア戦記</p>
+  <p class="story">大陸アステリアは三つの国に割れ、王冠の座は空位となった。<br>
+  領地を治めて<b>金と兵</b>を蓄え、<b>英雄</b>を率いて進軍し、<b>三つの首都</b>をすべて制した者が新たな王となる。</p>
+
+  <p class="sec-label">仕える国を選ぶ</p>
+  <div class="kingdoms" id="kingdomCards"></div>
+
+  <p class="sec-label">難易度</p>
+  <div class="diff" id="diffBtns">
+    <button type="button" data-diff="easy">やさしい<small>敵は弱め・まず慣れたい人へ</small></button>
+    <button type="button" data-diff="normal" class="sel">ふつう<small>互角の三つ巴</small></button>
+    <button type="button" data-diff="hard">つよい<small>敵の兵と収入が増える</small></button>
+  </div>
+
+  <button type="button" class="start-btn" id="startBtn">出陣する</button>
+
+  <div class="howto">
+    <h3>遊び方</h3>
+    <ul>
+      <li>地図の<b>自領地</b>をタップすると命令が出ます。各領地は1ターン（1か月）に<b>1回だけ</b>行動できます。</li>
+      <li><b>徴兵・開発・築城</b>で国力を蓄え、<b>出撃</b>で隣の領地を攻め取ります。</li>
+      <li>出撃・防衛では<b>戦闘フェイズ</b>に入ります。英雄・歩兵・騎兵・弓兵のユニットをタップして移動し、攻撃・必殺技・待機を選んで戦います。森や山、城のマスは防御に有利です。敵を全滅させるか城を占拠すれば制圧、苦しければ撤退もできます（オート／早送りもあり）。</li>
+      <li>毎月、領地から<b>収入</b>が入り、兵の<b>維持費</b>が引かれます。金が尽きると兵が離散します。</li>
+      <li>「ターン終了」で敵国が動きます。<b>三首都の制圧</b>か<b>全12領地の統一</b>で勝利、全領地を失うと敗北です。</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ===== game screen ===== -->
+<div id="gameScreen" class="hidden">
+  <div class="topbar">
+    <span class="stat" id="stDate">1年1月</span>
+    <span class="stat"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#d9a441" stroke="#8a6210" stroke-width="2"/><circle cx="12" cy="12" r="4.5" fill="none" stroke="#8a6210" stroke-width="2"/></svg><span id="stGold">0</span><small>金</small></span>
+    <span class="stat"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V8l3-2V4h3v2h4V4h3v2l3 2v13h-6v-5a2 2 0 0 0-4 0v5z" fill="currentColor"/></svg><span id="stTerr">0</span><small>/12領地</small></span>
+    <span class="stat"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.5 9.3-8 11-4.5-1.7-8-6-8-11V5z" fill="currentColor"/></svg><span id="stTroops">0</span><small>総兵力</small></span>
+    <span class="spacer"></span>
+    <button type="button" class="icon-btn" id="soundBtn">音：入</button>
+    <button type="button" class="icon-btn" id="restartBtn">最初から</button>
+  </div>
+  <div class="wrap">
+    <p class="objective" id="objective"></p>
+    <div class="layout">
+      <div>
+        <div class="mapbox"><svg id="map" viewBox="0 0 800 620" role="img" aria-label="アステリア大陸の地図"></svg></div>
+        <div class="legend" id="legend"></div>
+      </div>
+      <div class="panel" id="panel"></div>
+    </div>
+    <div class="logbox"><h3>戦況記録</h3><div class="log" id="log"></div></div>
+  </div>
+  <div class="endbar">
+    <div class="hint" id="endHint">自領地を選んで命令を出し、終わったらターン終了。</div>
+    <button type="button" class="end-btn" id="endTurnBtn">ターン終了</button>
+  </div>
+</div>
+
+<div id="modalRoot"></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+"use strict";
+/* ================= data ================= */
+var FACTIONS = {
+  ast:{id:"ast",name:"アステリア王国",short:"アステリア",color:"#2f6fb2",leader:"セリーヌ",trait:"魔法戦に強い（英雄の魔法が発動しやすい）",
+       desc:"蒼玉の都を擁する正統の王国。王女セリーヌは古代魔法の継承者と噂される。",emblem:"wand"},
+  val:{id:"val",name:"ヴァルガ帝国",short:"ヴァルガ",color:"#b23a32",leader:"ガルム",trait:"攻撃が強い（攻めの損害が+10%）",
+       desc:"黒鉄の都から版図を広げる軍事帝国。皇帝ガルムの鉄騎は大陸最強と恐れられる。",emblem:"sword"},
+  sil:{id:"sil",name:"シルヴァ連合",short:"シルヴァ",color:"#3d8b57",leader:"エルウィン",trait:"守りと開発に強い（防御+10%・開発が安い）",
+       desc:"翡翠の都を中心に森の民が結んだ連合。盟主エルウィンの統率は崩れを知らない。",emblem:"leaf"}
+};
+var NEUTRAL = {id:"neutral",name:"独立領",short:"独立領",color:"#8a8378"};
+
+/* col,row on a 4x3 grid */
+var TERR_DEF = [
+ {name:"リンデン雪原",col:0,row:0,terrain:"雪原",income:90, dev:2,wall:1,troops:850},
+ {name:"エルム高原",  col:1,row:0,terrain:"高原",income:110,dev:2,wall:1,troops:720},
+ {name:"グリフ山地",  col:2,row:0,terrain:"山地",income:100,dev:2,wall:2,troops:1050},
+ {name:"黒鉄の都",    col:3,row:0,terrain:"都市",income:190,dev:4,wall:3,troops:1600,capitalOf:"val"},
+ {name:"蒼玉の都",    col:0,row:1,terrain:"都市",income:190,dev:4,wall:3,troops:1600,capitalOf:"ast"},
+ {name:"ミレーユ平原",col:1,row:1,terrain:"平原",income:140,dev:3,wall:1,troops:680},
+ {name:"アルド森林",  col:2,row:1,terrain:"森林",income:120,dev:2,wall:1,troops:800},
+ {name:"サルガ砂漠",  col:3,row:1,terrain:"砂漠",income:110,dev:2,wall:1,troops:850,homeOf:"val"},
+ {name:"ポルト港町",  col:0,row:2,terrain:"港町",income:150,dev:3,wall:1,troops:850,homeOf:"ast"},
+ {name:"ラピス湖畔",  col:1,row:2,terrain:"湖畔",income:130,dev:3,wall:1,troops:600},
+ {name:"ヴェルデ湿原",col:2,row:2,terrain:"湿原",income:110,dev:2,wall:1,troops:850,homeOf:"sil"},
+ {name:"翡翠の都",    col:3,row:2,terrain:"都市",income:190,dev:4,wall:3,troops:1600,capitalOf:"sil"}
+];
+/* hero: bu=武力 tou=統率 ma=魔力 ; loc = territory index */
+var HERO_DEF = [
+ {name:"セリーヌ",title:"アステリア王女",faction:"ast",bu:62,tou:78,ma:95,skill:"蒼天の雷槍",loc:4,leader:true},
+ {name:"ロラン",  title:"蒼玉騎士団長",  faction:"ast",bu:85,tou:80,ma:30,skill:"騎士の突撃",loc:8},
+ {name:"ガルム",  title:"ヴァルガ皇帝",  faction:"val",bu:96,tou:82,ma:40,skill:"鉄騎蹂躙",loc:3,leader:true},
+ {name:"ザイード",title:"砂漠の将軍",    faction:"val",bu:84,tou:72,ma:45,skill:"砂塵の奇襲",loc:7},
+ {name:"エルウィン",title:"シルヴァ盟主",faction:"sil",bu:74,tou:94,ma:70,skill:"森の加護",loc:11,leader:true},
+ {name:"フィオナ",title:"湿原の射手",    faction:"sil",bu:80,tou:68,ma:55,skill:"霧中の狙撃",loc:10},
+ {name:"ブリギッタ",title:"雪原の女傑",  faction:"neutral",bu:82,tou:66,ma:35,skill:"吹雪の一撃",loc:0},
+ {name:"トーマス",title:"高原の老将",    faction:"neutral",bu:58,tou:84,ma:25,skill:"不動の陣",loc:1},
+ {name:"カイン",  title:"山賊頭目",      faction:"neutral",bu:88,tou:50,ma:20,skill:"岩落とし",loc:2},
+ {name:"ミレーユ",title:"平原の巫女",    faction:"neutral",bu:45,tou:70,ma:90,skill:"豊穣の祈り",loc:5},
+ {name:"シルヴィ",title:"森の盗賊",      faction:"neutral",bu:76,tou:58,ma:60,skill:"影縫い",loc:6},
+ {name:"マリーナ",title:"湖畔の歌姫",    faction:"neutral",bu:40,tou:65,ma:85,skill:"魅了の歌声",loc:9}
+];
+var VISITOR_POOL = [
+ {name:"オスカー",title:"流浪の剣士",bu:90,tou:60,ma:15,skill:"疾風剣"},
+ {name:"ユーリア",title:"星読みの魔女",bu:35,tou:62,ma:97,skill:"流星雨"},
+ {name:"バルド",  title:"傭兵隊長",  bu:78,tou:88,ma:10,skill:"傭兵の誇り"},
+ {name:"ノエル",  title:"白銀の聖騎士",bu:82,tou:85,ma:65,skill:"聖なる盾"}
+];
+var COST = {recruit:360, recruitAmt:250, develop:450, developSil:300, wall:360, hire:600};
+var DIFF = {
+  easy:  {cpuTroops:0.8, cpuIncome:0.8, aggression:0.45, label:"やさしい"},
+  normal:{cpuTroops:1.0, cpuIncome:1.0, aggression:0.7,  label:"ふつう"},
+  hard:  {cpuTroops:1.25,cpuIncome:1.3, aggression:0.9,  label:"つよい"}
+};
+/* jittered grid points for the map (5 x 4) */
+var GRID = [
+ [[18,26],[205,14],[402,30],[588,16],[782,28]],
+ [[24,208],[196,196],[410,214],[580,198],[776,210]],
+ [[16,404],[212,416],[394,398],[596,414],[784,402]],
+ [[26,596],[200,584],[406,600],[590,586],[774,598]]
+];
+/* ================= state ================= */
+var S = null;               /* game state */
+var chosenFaction = "ast";
+var chosenDiff = "normal";
+var soundOn = true;
+var audioCtx = null;
+
+function $(id){ return document.getElementById(id); }
+function fmt(n){ return Math.round(n).toLocaleString("ja-JP"); }
+function rand(a,b){ return a + Math.random()*(b-a); }
+function chance(p){ return Math.random() < p; }
+function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+function esc(s){ return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
+
+function tone(freq, dur, type, vol, delay){
+  if(!soundOn) return;
+  try{
+    if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state === "suspended") audioCtx.resume();
+    var t = audioCtx.currentTime + (delay||0);
+    var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type||"sine"; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol||0.08, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + (dur||0.15));
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(t); o.stop(t + (dur||0.15) + 0.02);
+  }catch(e){}
+}
+function sfx(name){
+  if(name==="click") tone(660,0.07,"triangle",0.05);
+  else if(name==="coin"){ tone(988,0.09,"square",0.04); tone(1319,0.14,"square",0.04,0.08); }
+  else if(name==="hit") tone(rand(90,140),0.16,"sawtooth",0.07);
+  else if(name==="magic"){ tone(880,0.2,"sine",0.07); tone(1320,0.25,"sine",0.06,0.09); }
+  else if(name==="win"){ [523,659,784,1047].forEach(function(f,i){ tone(f,0.28,"triangle",0.09,i*0.13); }); }
+  else if(name==="lose"){ [392,330,262,196].forEach(function(f,i){ tone(f,0.32,"triangle",0.09,i*0.16); }); }
+}
+var toastTimer = null;
+function toast(msg){
+  var t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 2600);
+}
+
+/* ================= game setup ================= */
+function ownerOf(t){ return t.owner==="neutral" ? NEUTRAL : FACTIONS[t.owner]; }
+function terrIncome(t){ return t.income + t.dev*25; }
+function troopCap(t){ return 2200 + t.dev*250; }
+function adjacent(a,b){
+  var A=S.terr[a], B=S.terr[b];
+  return Math.abs(A.col-B.col) + Math.abs(A.row-B.row) === 1;
+}
+function neighbors(id){
+  var out=[]; for(var i=0;i<S.terr.length;i++) if(i!==id && adjacent(id,i)) out.push(i);
+  return out;
+}
+function heroesAt(id){ return S.heroes.filter(function(h){ return h.loc===id; }); }
+function leadHero(id){
+  var hs = heroesAt(id); if(!hs.length) return null;
+  return hs.slice().sort(function(a,b){ return (b.bu+b.tou+b.ma)-(a.bu+a.tou+a.ma); })[0];
+}
+function factionTerr(fid){ return S.terr.filter(function(t){ return t.owner===fid; }); }
+function factionTroops(fid){ return factionTerr(fid).reduce(function(s,t){ return s+t.troops; },0); }
+function dateLabel(){ return Math.floor((S.turn-1)/12)+1 + "年" + ((S.turn-1)%12+1) + "月"; }
+
+function initGame(fid, diffKey){
+  var d = DIFF[diffKey];
+  S = {
+    player: fid, diff: diffKey, turn: 1, busy: false, over: false,
+    mode: null,            /* {type:'attack'|'move', from:id} */
+    selected: null,
+    gold: {ast:1200, val:1200, sil:1200},
+    acted: {},             /* territory id -> true */
+    stats: {battles:0, wins:0, captured:0},
+    visitorIdx: 0,
+    terr: TERR_DEF.map(function(t,i){
+      var owner = t.capitalOf || t.homeOf || "neutral";
+      var troops = t.troops;
+      if(owner!=="neutral" && owner!==fid) troops = Math.round(troops * d.cpuTroops);
+      return {id:i,name:t.name,col:t.col,row:t.row,terrain:t.terrain,income:t.income,
+              dev:t.dev,wall:t.wall,troops:troops,owner:owner,capitalOf:t.capitalOf||null};
+    }),
+    heroes: HERO_DEF.map(function(h,i){
+      return {id:i,name:h.name,title:h.title,faction:h.faction,bu:h.bu,tou:h.tou,ma:h.ma,
+              skill:h.skill,loc:h.loc,leader:!!h.leader,level:1,exp:0};
+    })
+  };
+  /* select player's capital */
+  S.selected = S.terr.filter(function(t){ return t.capitalOf===fid; })[0].id;
+  $("log").innerHTML = "";
+  logHead(dateLabel() + " ― 開戦");
+  logMsg(FACTIONS[fid].name + "として挙兵した。まずは隣の独立領を攻め取り、領地と収入を広げよう。");
+  logMsg("勝利条件：三つの首都（蒼玉・黒鉄・翡翠）の制圧、または全12領地の統一。");
+  renderAll();
+}
+
+/* ================= rendering ================= */
+function emblemSVG(kind, size){
+  var p = {
+    wand:'<path d="M6 42 L34 14" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M38 4l2.4 6.6L47 13l-6.6 2.4L38 22l-2.4-6.6L29 13l6.6-2.4z" fill="#ffe9a8"/>',
+    sword:'<path d="M36 4 L44 4 L44 12 L20 36 L14 30 Z" fill="#fff"/><path d="M12 28 L20 36 M8 40 L16 32" stroke="#ffe9a8" stroke-width="4" stroke-linecap="round"/>',
+    leaf:'<path d="M40 6C22 8 10 20 9 38c18-1 30-13 31-32z" fill="#dff3e2"/><path d="M12 40C20 28 30 18 38 10" stroke="#3d8b57" stroke-width="3" fill="none" stroke-linecap="round"/>'
+  }[kind] || "";
+  return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 48 48" aria-hidden="true">'+p+'</svg>';
+}
+function terrainIcon(terrain, x, y){
+  var s = 'stroke="rgba(255,255,255,.75)" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"';
+  var paths = {
+    "雪原":'<path d="M0-9V9M-8-5L8 5M8-5L-8 5" '+s+'/>',
+    "高原":'<path d="M-13 7 Q-6-6 0 2 Q6-8 13 7" '+s+'/>',
+    "山地":'<path d="M-14 9 L-4-10 L2 0 L7-7 L14 9 Z" '+s+'/>',
+    "都市":'<path d="M-11 10V-4h6v-5h4v5h4v-3h6v12z" '+s+'/>',
+    "平原":'<path d="M-13 6 Q0-4 13 6M-13 11 Q0 2 13 11" '+s+'/>',
+    "森林":'<path d="M0-12 L8 2 H3 L10 10 H-10 L-3 2 H-8 Z" '+s+'/>',
+    "砂漠":'<path d="M-13 8 Q-4-2 4 4 Q9 8 13 5" '+s+'/><circle cx="8" cy="-8" r="4" '+s+'/>',
+    "港町":'<path d="M-12 4 Q-6 10 0 4 Q6-2 12 4M-12 11 Q-6 17 0 11 Q6 5 12 11" '+s+'/>',
+    "湖畔":'<ellipse cx="0" cy="3" rx="13" ry="7" '+s+'/>',
+    "湿原":'<path d="M-10 11 V-4 M-3 11 V-9 M4 11 V-5 M11 11 V-8" '+s+'/>'
+  };
+  return '<g class="ticon" transform="translate('+x+','+y+')">'+(paths[terrain]||"")+'</g>';
+}
+function cellPoints(t){
+  var tl=GRID[t.row][t.col], tr=GRID[t.row][t.col+1], br=GRID[t.row+1][t.col+1], bl=GRID[t.row+1][t.col];
+  return [tl,tr,br,bl];
+}
+function cellCenter(t){
+  var p=cellPoints(t);
+  return [ (p[0][0]+p[1][0]+p[2][0]+p[3][0])/4, (p[0][1]+p[1][1]+p[2][1]+p[3][1])/4 ];
+}
+function renderMap(){
+  var targets = [];
+  if(S.mode) targets = neighbors(S.mode.from).filter(function(id){
+    return S.mode.type==="attack" ? S.terr[id].owner!==S.player : S.terr[id].owner===S.player;
+  });
+  var html = "";
+  S.terr.forEach(function(t){
+    var pts = cellPoints(t).map(function(p){ return p.join(","); }).join(" ");
+    var c = cellCenter(t);
+    var cls = "terr" + (S.selected===t.id?" selected":"") + (targets.indexOf(t.id)>=0?" targetable":"");
+    var acted = S.acted[t.id] && t.owner===S.player;
+    html += '<polygon class="'+cls+'" data-terr="'+t.id+'" points="'+pts+'" fill="'+ownerOf(t).color+'" fill-opacity="'+(acted?0.55:0.82)+'" tabindex="0" role="button" aria-label="'+esc(t.name)+'（'+esc(ownerOf(t).name)+'、兵力 '+fmt(t.troops)+'）"><title>'+esc(t.name)+'</title></polygon>';
+    html += terrainIcon(t.terrain, c[0], c[1]-52);
+    if(t.capitalOf) html += '<text x="'+(c[0]+62)+'" y="'+(c[1]-46)+'" font-size="26" fill="#ffd75e" text-anchor="middle" class="ticon" style="paint-order:stroke;stroke:rgba(0,0,0,.45);stroke-width:3px">★</text>';
+    var hero = leadHero(t.id);
+    if(hero){
+      html += '<g class="ticon"><circle cx="'+(c[0]-64)+'" cy="'+(c[1]-48)+'" r="17" fill="rgba(20,14,4,.55)" stroke="#ffd75e" stroke-width="2.5"/>'
+            + '<text x="'+(c[0]-64)+'" y="'+(c[1]-40)+'" font-size="19" font-weight="800" fill="#ffe9a8" text-anchor="middle" font-family="Shippori Mincho B1,serif">'+esc(hero.name.charAt(0))+'</text></g>';
+    }
+    if(acted) html += '<g class="ticon"><circle cx="'+(c[0]+64)+'" cy="'+(c[1]+52)+'" r="15" fill="rgba(20,14,4,.6)"/><text x="'+(c[0]+64)+'" y="'+(c[1]+59)+'" font-size="16" font-weight="900" fill="#fff" text-anchor="middle">済</text></g>';
+    html += '<text class="tname" x="'+c[0]+'" y="'+(c[1]+8)+'" font-size="27">'+esc(t.name)+'</text>';
+    html += '<text class="ttroops" x="'+c[0]+'" y="'+(c[1]+44)+'" font-size="24">兵 '+fmt(t.troops)+'</text>';
+  });
+  $("map").innerHTML = html;
+  Array.prototype.forEach.call($("map").querySelectorAll(".terr"), function(el){
+    el.addEventListener("click", function(){ onTerrClick(parseInt(el.getAttribute("data-terr"),10)); });
+    el.addEventListener("keydown", function(e){
+      if(e.key==="Enter"||e.key===" "){ e.preventDefault(); onTerrClick(parseInt(el.getAttribute("data-terr"),10)); }
+    });
+  });
+}
+function renderStats(){
+  $("stDate").textContent = dateLabel();
+  $("stGold").textContent = fmt(S.gold[S.player]);
+  $("stTerr").textContent = factionTerr(S.player).length;
+  $("stTroops").textContent = fmt(factionTroops(S.player));
+  var caps = S.terr.filter(function(t){ return t.capitalOf; });
+  var mine = caps.filter(function(t){ return t.owner===S.player; }).length;
+  $("objective").innerHTML = esc(FACTIONS[S.player].name) + " ― 首都 <b>" + mine + " / 3</b> 制圧中。" +
+    (S.mode ? (S.mode.type==="attack" ? " <b>攻める領地</b>を地図でタップ（もう一度「出撃」で取消）" : " <b>移動先</b>を地図でタップ（もう一度「移動」で取消）")
+            : " 自領地をタップして命令を出そう。");
+  var lg = "";
+  Object.keys(FACTIONS).forEach(function(fid){
+    lg += '<span><i class="dot" style="background:'+FACTIONS[fid].color+'"></i>'+esc(FACTIONS[fid].short)+' '+factionTerr(fid).length+'領地'+(fid===S.player?"（自国）":"")+'</span>';
+  });
+  lg += '<span><i class="dot" style="background:'+NEUTRAL.color+'"></i>独立領 '+factionTerr("neutral").length+'領地</span>';
+  $("legend").innerHTML = lg;
+  $("endTurnBtn").disabled = S.busy || S.over;
+  $("endTurnBtn").textContent = S.busy ? "敵国が行動中…" : "ターン終了";
+  var remaining = factionTerr(S.player).filter(function(t){ return !S.acted[t.id]; }).length;
+  $("endHint").textContent = S.busy ? "敵国の動きを見守っています…"
+    : remaining>0 ? "まだ行動できる自領地が " + remaining + " つあります。"
+    : "全領地が行動済みです。ターン終了で次の月へ。";
+}
+function heroCardHTML(h){
+  function bar(label,val,color){
+    return '<div class="bar-row"><span>'+label+'</span><span class="bar"><i style="width:'+Math.min(100,val)+'%;background:'+color+'"></i></span><span>'+val+'</span></div>';
+  }
+  var col = h.faction==="neutral" ? NEUTRAL.color : FACTIONS[h.faction].color;
+  return '<div class="hero-card"><div class="hero-face" style="background:'+col+'">'+esc(h.name.charAt(0))+'</div>'
+    + '<div style="flex:1;min-width:0"><h4>'+esc(h.name)+' <small style="color:var(--muted)">Lv'+h.level+'</small></h4>'
+    + '<div class="ht">'+esc(h.title)+'</div><div class="bars">'
+    + bar("武力",h.bu,"#c0453a") + bar("統率",h.tou,"#2f6fb2") + bar("魔力",h.ma,"#7a4fa3")
+    + '</div><div class="skill">必殺技：'+esc(h.skill)+'</div></div></div>';
+}
+function renderPanel(){
+  var t = S.terr[S.selected], o = ownerOf(t), mine = t.owner===S.player;
+  var hs = heroesAt(t.id);
+  var html = '<h2>'+esc(t.name)+(t.capitalOf?' <span style="color:var(--gold)">★首都</span>':"")
+    + ' <span class="owner-tag" style="background:'+o.color+'">'+esc(o.name)+'</span></h2>'
+    + '<p class="terr-meta">'+esc(t.terrain)+'の領地。'
+    + (mine ? "自国の領地です。" : t.owner==="neutral" ? "どの国にも属さない独立領です。" : "敵国の領地です。")
+    + (S.acted[t.id]&&mine ? " 今月は行動済みです。" : "") + '</p>'
+    + '<div class="kv">'
+    + '<div><b>'+fmt(t.troops)+'</b><small>兵力</small></div>'
+    + '<div><b>'+fmt(terrIncome(t))+'</b><small>月収（金）</small></div>'
+    + '<div><b>'+t.dev+' / 5</b><small>開発度</small></div>'
+    + '<div><b>'+t.wall+' / 5</b><small>城壁</small></div></div>';
+  if(hs.length) html += hs.map(heroCardHTML).join("");
+  else html += '<p class="no-hero">この領地に英雄はいません（戦闘で不利になります）。</p>';
+
+  if(mine && !S.over){
+    var acted = !!S.acted[t.id];
+    var gold = S.gold[S.player];
+    var devCost = S.player==="sil" ? COST.developSil : COST.develop;
+    var canAttack = neighbors(t.id).some(function(id){ return S.terr[id].owner!==S.player; });
+    var canMove = neighbors(t.id).some(function(id){ return S.terr[id].owner===S.player; });
+    function dis(cond){ return (acted||S.busy||cond) ? " disabled" : ""; }
+    html += '<div class="cmds">'
+      + '<button type="button" class="cmd attack'+(S.mode&&S.mode.type==="attack"&&S.mode.from===t.id?" armed":"")+'" data-cmd="attack"'+dis(!canAttack||t.troops<100)+'><b>出撃</b><small>隣の領地を攻める'+(canAttack?"":"（隣に敵なし）")+'</small></button>'
+      + '<button type="button" class="cmd'+(S.mode&&S.mode.type==="move"&&S.mode.from===t.id?" armed":"")+'" data-cmd="move"'+dis(!canMove||t.troops<50)+'><b>移動</b><small>隣の自領地へ兵を移す'+(canMove?"":"（隣に自領なし）")+'</small></button>'
+      + '<button type="button" class="cmd" data-cmd="recruit"'+dis(gold<COST.recruit||t.troops>=troopCap(t))+'><b>徴兵</b><small>兵 +'+COST.recruitAmt+' ／ 金 '+COST.recruit+'（上限 '+fmt(troopCap(t))+'）</small></button>'
+      + '<button type="button" class="cmd" data-cmd="develop"'+dis(gold<devCost||t.dev>=5)+'><b>開発</b><small>開発度+1・月収+25 ／ 金 '+devCost+(t.dev>=5?"（最大）":"")+'</small></button>'
+      + '<button type="button" class="cmd" data-cmd="wall"'+dis(gold<COST.wall||t.wall>=5)+'><b>築城</b><small>城壁+1・防御強化 ／ 金 '+COST.wall+(t.wall>=5?"（最大）":"")+'</small></button>'
+      + '<button type="button" class="cmd" data-cmd="wait"'+dis(false)+'><b>待機</b><small>今月はこの領地を休ませる</small></button>'
+      + '</div>';
+    if(acted) html += '<div class="acted-note">この領地は今月の行動を終えました。ほかの領地を選ぶか、ターン終了で次の月へ進みましょう。</div>';
+    else if(gold<COST.recruit) html += '<div class="acted-note">金が不足しています。開発で月収を増やすか、領地を広げて収入を確保しましょう。</div>';
+  } else if(!mine){
+    var adjMine = neighbors(t.id).some(function(id){ return S.terr[id].owner===S.player && !S.acted[id] && S.terr[id].troops>=100; });
+    html += '<div class="acted-note">' + (adjMine
+      ? "隣の自領地から攻められます。自領地を選んで「出撃」を押してください。"
+      : "攻めるには、隣接する自領地（未行動・兵100以上）が必要です。") + '</div>';
+  }
+  $("panel").innerHTML = html;
+  Array.prototype.forEach.call($("panel").querySelectorAll("[data-cmd]"), function(btn){
+    btn.addEventListener("click", function(){ onCommand(btn.getAttribute("data-cmd")); });
+  });
+}
+function renderAll(){ renderMap(); renderStats(); renderPanel(); }
+function logHead(text){
+  var d=document.createElement("div"); d.className="turn-head"; d.textContent=text;
+  $("log").appendChild(d); trimLog();
+}
+function logMsg(text){
+  var d=document.createElement("div"); d.textContent=text;
+  $("log").appendChild(d); trimLog();
+}
+function trimLog(){
+  var log=$("log");
+  while(log.children.length>80) log.removeChild(log.firstChild);
+  log.scrollTop = log.scrollHeight;
+}
+/* ================= modal helper ================= */
+function showModal(html){
+  $("modalRoot").innerHTML = '<div class="overlay"><div class="modal" role="dialog" aria-modal="true">'+html+'</div></div>';
+  return $("modalRoot").querySelector(".modal");
+}
+function closeModal(){ $("modalRoot").innerHTML = ""; }
+function modalChoice(html){
+  /* resolves with data-choice of clicked button */
+  return new Promise(function(resolve){
+    var m = showModal(html);
+    Array.prototype.forEach.call(m.querySelectorAll("[data-choice]"), function(b){
+      b.addEventListener("click", function(){ sfx("click"); closeModal(); resolve(b.getAttribute("data-choice")); });
+    });
+  });
+}
+
+/* ================= player commands ================= */
+function onTerrClick(id){
+  if(!S || S.busy || S.over) return;
+  sfx("click");
+  if(S.mode && id!==S.mode.from){
+    var from = S.mode.from, type = S.mode.type;
+    var valid = adjacent(from,id) && (type==="attack" ? S.terr[id].owner!==S.player : S.terr[id].owner===S.player);
+    if(valid){ openTroopPicker(from, id, type); return; }
+    toast(type==="attack" ? "攻められるのは隣の敵・独立領だけです" : "移動できるのは隣の自領地だけです");
+    return;
+  }
+  S.selected = id;
+  renderAll();
+}
+function onCommand(cmd){
+  if(S.busy || S.over) return;
+  var t = S.terr[S.selected];
+  if(t.owner!==S.player || S.acted[t.id]) return;
+  if(cmd==="attack" || cmd==="move"){
+    if(S.mode && S.mode.type===cmd && S.mode.from===t.id){ S.mode=null; }
+    else S.mode = {type:cmd, from:t.id};
+    sfx("click"); renderAll(); return;
+  }
+  S.mode = null;
+  if(cmd==="recruit"){
+    if(S.gold[S.player] < COST.recruit) return;
+    S.gold[S.player] -= COST.recruit;
+    var add = Math.min(COST.recruitAmt, troopCap(t)-t.troops);
+    t.troops += add; S.acted[t.id]=true; sfx("coin");
+    logMsg(t.name+"で徴兵し、兵が"+fmt(add)+"増えた（兵力 "+fmt(t.troops)+"）。");
+    toast(t.name+" 兵力 "+fmt(t.troops));
+  } else if(cmd==="develop"){
+    var cost = S.player==="sil" ? COST.developSil : COST.develop;
+    if(S.gold[S.player] < cost || t.dev>=5) return;
+    S.gold[S.player] -= cost; t.dev++; S.acted[t.id]=true; sfx("coin");
+    logMsg(t.name+"を開発した（開発度 "+t.dev+"、月収 "+fmt(terrIncome(t))+"金）。");
+    toast(t.name+" 月収 "+fmt(terrIncome(t))+"金");
+  } else if(cmd==="wall"){
+    if(S.gold[S.player] < COST.wall || t.wall>=5) return;
+    S.gold[S.player] -= COST.wall; t.wall++; S.acted[t.id]=true; sfx("click");
+    logMsg(t.name+"の城壁を強化した（城壁 "+t.wall+"）。");
+    toast(t.name+" 城壁 "+t.wall);
+  } else if(cmd==="wait"){
+    S.acted[t.id]=true; sfx("click");
+    logMsg(t.name+"は今月、静かに時を待った。");
+  }
+  renderAll();
+}
+function openTroopPicker(fromId, toId, type){
+  var from=S.terr[fromId], to=S.terr[toId];
+  var hero = leadHero(fromId);
+  var maxSend = type==="attack" ? from.troops : Math.min(from.troops, Math.max(0, troopCap(to)-to.troops));
+  if(maxSend < 50){ toast("送れる兵が足りません"); S.mode=null; renderAll(); return; }
+  var def = Math.max(50, Math.round(maxSend*0.75/50)*50);
+  var title = type==="attack" ? "出撃 ― "+to.name+"を攻める" : "移動 ― "+to.name+"へ";
+  var lead = type==="attack"
+    ? to.name+"（"+ownerOf(to).name+"）の兵力は "+fmt(to.troops)+"。城壁 "+to.wall+"、地形は"+to.terrain+"。"
+      + (leadHero(toId) ? "守将は"+leadHero(toId).name+"。" : "守将はいない。")
+    : to.name+"の兵力は "+fmt(to.troops)+"（上限 "+fmt(troopCap(to))+"）。";
+  var m = showModal(
+    '<h2>'+esc(title)+'</h2><p class="lead">'+esc(lead)+'</p>'
+    + '<div class="slider-num"><span id="sendNum">'+fmt(def)+'</span><small> / '+fmt(from.troops)+' 兵を送る</small></div>'
+    + '<input type="range" id="sendRange" min="50" max="'+maxSend+'" step="50" value="'+def+'" aria-label="送る兵数">'
+    + '<div class="quick"><button type="button" data-q="0.5">半分</button><button type="button" data-q="0.75">4分の3</button><button type="button" data-q="1">全軍</button></div>'
+    + (hero ? '<label class="check-line"><input type="checkbox" id="heroGo" checked aria-label="英雄も同行する"> 英雄「'+esc(hero.name)+'」も同行する（戦闘で有利）</label>'
+            : '<p class="lead">同行できる英雄がいません。</p>')
+    + '<div class="modal-btns"><button type="button" id="cancelBtn">やめる</button>'
+    + '<button type="button" class="primary" id="goBtn">'+(type==="attack"?"攻め込む":"移動する")+'</button></div>'
+  );
+  var range=m.querySelector("#sendRange"), num=m.querySelector("#sendNum");
+  range.addEventListener("input", function(){ num.textContent = fmt(parseInt(range.value,10)); });
+  Array.prototype.forEach.call(m.querySelectorAll("[data-q]"), function(b){
+    b.addEventListener("click", function(){
+      var v = Math.max(50, Math.round(maxSend*parseFloat(b.getAttribute("data-q"))/50)*50);
+      range.value = Math.min(v, maxSend); num.textContent = fmt(parseInt(range.value,10)); sfx("click");
+    });
+  });
+  m.querySelector("#cancelBtn").addEventListener("click", function(){ closeModal(); sfx("click"); });
+  m.querySelector("#goBtn").addEventListener("click", function(){
+    var send = parseInt(range.value,10);
+    var heroGo = hero && m.querySelector("#heroGo").checked;
+    closeModal();
+    S.mode = null;
+    if(type==="move") doMove(fromId, toId, send, heroGo ? hero : null);
+    else playerAttack(fromId, toId, send, heroGo ? hero : null);
+  });
+}
+function doMove(fromId, toId, send, hero){
+  var from=S.terr[fromId], to=S.terr[toId];
+  from.troops -= send; to.troops += send;
+  if(hero) hero.loc = toId;
+  S.acted[fromId]=true; S.selected=toId; sfx("click");
+  logMsg(from.name+"から"+to.name+"へ兵"+fmt(send)+"を移動した"+(hero?"（"+hero.name+"同行）":"")+"。");
+  toast(to.name+" 兵力 "+fmt(to.troops));
+  renderAll();
+}
+
+/* ================= battle engine ================= */
+function battleSetup(fromId, toId, send, atkHero){
+  var from=S.terr[fromId], to=S.terr[toId];
+  return {
+    fromId:fromId, toId:toId, atkFaction:from.owner, defFaction:to.owner,
+    atkTroops:send, atkStart:send, defTroops:to.troops, defStart:Math.max(1,to.troops),
+    atkHero:atkHero||null, defHero:leadHero(toId),
+    wall:to.wall, terrain:to.terrain, round:0, done:false, result:null, lines:[]
+  };
+}
+function terrainDefBonus(terrain){
+  return {"山地":0.18,"森林":0.12,"雪原":0.10,"湿原":0.10,"砂漠":0.08,"高原":0.06,"湖畔":0.04}[terrain] || 0;
+}
+function battleRound(b){
+  b.round++;
+  var atkBu = b.atkHero ? b.atkHero.bu : 45;
+  var defTou = b.defHero ? b.defHero.tou : 45;
+  var defBu  = b.defHero ? b.defHero.bu : 45;
+  var atkTou = b.atkHero ? b.atkHero.tou : 45;
+  var defBonus = 1 + b.wall*0.08 + terrainDefBonus(b.terrain)
+               + (b.defFaction==="sil" ? 0.10 : 0);
+  var atkBonus = (b.atkFaction==="val" ? 1.10 : 1);
+  var dmgToDef = b.atkTroops * rand(0.10,0.17) * (0.65 + atkBu/130) * atkBonus / defBonus;
+  var dmgToAtk = b.defTroops * rand(0.10,0.17) * (0.65 + defBu/130) * defBonus / (0.8 + atkTou/250);
+  dmgToDef = Math.max(15, Math.round(dmgToDef));
+  dmgToAtk = Math.max(15, Math.round(dmgToAtk));
+  b.defTroops -= dmgToDef; b.atkTroops -= dmgToAtk;
+  var line = "第"+b.round+"合：攻め手が守り手に"+fmt(dmgToDef)+"、守り手が攻め手に"+fmt(dmgToAtk)+"の損害を与えた。";
+  /* hero magic / skill */
+  function trySkill(hero, faction, isAtk){
+    if(!hero || hero.ma < 55) return;
+    var p = 0.16 + hero.ma/500 + (faction==="ast" ? 0.10 : 0);
+    if(!chance(p)) return;
+    var extra = Math.round(hero.ma * rand(1.2,2.2));
+    if(isAtk){ b.defTroops -= extra; line += " "+hero.name+"の「"+hero.skill+"」が炸裂し、さらに"+fmt(extra)+"の損害！"; }
+    else { b.atkTroops -= extra; line += " "+hero.name+"の「"+hero.skill+"」が攻め手を襲い、さらに"+fmt(extra)+"の損害！"; }
+    b.magicFired = true;
+  }
+  b.magicFired = false;
+  trySkill(b.atkHero, b.atkFaction, true);
+  if(b.defTroops > 0) trySkill(b.defHero, b.defFaction, false);
+  b.lines.push(line);
+  if(b.defTroops <= 0){ b.defTroops=0; b.done=true; b.result="capture"; }
+  else if(b.atkTroops <= 0){ b.atkTroops=0; b.done=true; b.result="repelled"; }
+  else if(b.round>=3 && b.defTroops < b.defStart*0.30 && chance(0.45)){
+    b.done=true; b.result="capture"; b.lines.push("守り手は総崩れとなり、城を捨てて逃げ散った！");
+  } else if(b.round>=3 && b.atkTroops < b.atkStart*0.30 && chance(0.45)){
+    b.done=true; b.result="repelled"; b.lines.push("攻め手は損害に耐えかね、退却を始めた。");
+  } else if(b.round>=12){
+    b.done=true; b.result = b.atkTroops > b.defTroops ? "capture" : "repelled";
+    b.lines.push("長引く戦いに両軍疲弊し、勝敗が決した。");
+  }
+  return line;
+}
+function gainExp(hero, amt){
+  if(!hero) return;
+  hero.exp += amt;
+  while(hero.exp >= 100){
+    hero.exp -= 100; hero.level++;
+    var keys=["bu","tou","ma"];
+    var k=keys[Math.floor(Math.random()*3)];
+    if(hero[k]<99) hero[k]+=2;
+    logMsg(hero.name+"はレベル"+hero.level+"に上がった！");
+  }
+}
+/* apply finished battle to the world; returns capture info */
+function applyBattle(b){
+  var from=S.terr[b.fromId], to=S.terr[b.toId];
+  from.troops -= b.atkStart;               /* sent troops leave origin */
+  var capturedHeroes = [];
+  if(b.result==="capture"){
+    var prevOwner = to.owner;
+    to.owner = b.atkFaction;
+    to.troops = Math.max(30, b.atkTroops);
+    to.wall = Math.max(0, to.wall-1);
+    if(b.atkHero) b.atkHero.loc = b.toId;
+    /* defending heroes: retreat, captured, or vanish */
+    heroesAt(b.toId).slice().forEach(function(h){
+      if(h===b.atkHero) return;
+      var others = factionTerr(prevOwner).filter(function(t){ return t.id!==b.toId; });
+      if(!h.leader && b.atkFaction===S.player && chance(0.65)){
+        h.loc = -1; capturedHeroes.push(h);          /* offer to recruit */
+      } else if(others.length){
+        h.loc = others.sort(function(x,y){ return y.troops-x.troops; })[0].id;
+        if(prevOwner===S.player) logMsg(h.name+"は"+S.terr[h.loc].name+"へ退却した。");
+      } else if(!h.leader && b.atkFaction!=="neutral" && chance(0.5)){
+        h.faction = b.atkFaction;                     /* joins conqueror (CPU) */
+        if(b.atkFaction!==S.player) logMsg(h.name+"は"+FACTIONS[b.atkFaction].short+"に降った。");
+      } else {
+        h.loc = -2;                                   /* gone */
+        if(h.leader) logMsg(h.name+"は行方知れずとなった…。");
+      }
+    });
+    gainExp(b.atkHero, 60);
+    S.acted[b.toId] = true;   /* freshly taken land cannot march again this month */
+    if(b.atkFaction===S.player){ S.stats.captured++; }
+  } else {
+    to.troops = Math.max(20, b.defTroops);
+    from.troops += b.atkTroops;             /* survivors return */
+    gainExp(b.defHero, 50); gainExp(b.atkHero, 25);
+  }
+  S.acted[b.fromId] = true;
+  return capturedHeroes;
+}
+/* ================= tactical battle phase =================
+   Player-involved battles move to a grid battlefield: the player selects
+   each unit, moves it within its range, then attacks / uses a skill / waits.
+   CPU-vs-CPU battles keep using the fast auto-resolution above. */
+var BCOLS = 7, BROWS = 9, BTURN_LIMIT = 12;
+var BTYPE = {
+  hero:{name:"英雄", glyph:"英", move:4, minR:1, maxR:1, power:1.0},
+  inf: {name:"歩兵", glyph:"歩", move:3, minR:1, maxR:1, power:0.95},
+  cav: {name:"騎兵", glyph:"騎", move:5, minR:1, maxR:1, power:1.15},
+  arch:{name:"弓兵", glyph:"弓", move:3, minR:2, maxR:3, power:0.9}
+};
+var BTERR = {
+  plain:{name:"平地", glyph:"",   cost:1, def:1.0},
+  forest:{name:"森",  glyph:"森", cost:2, def:1.25},
+  hill: {name:"山",   glyph:"山", cost:2, def:1.15},
+  water:{name:"川",   glyph:"川", cost:3, def:0.9},
+  castle:{name:"城",  glyph:"城", cost:1, def:1.0}   /* + wall bonus */
+};
+var HEAL_SKILLS = {"森の加護":1, "豊穣の祈り":1, "聖なる盾":1};
+
+function makeBattleTiles(terrain){
+  var tiles = [];
+  for(var y=0;y<BROWS;y++) for(var x=0;x<BCOLS;x++)
+    tiles.push({x:x, y:y, terrain:"plain"});
+  function at(x,y){ return tiles[y*BCOLS+x]; }
+  at(3,0).terrain = "castle";
+  var mix = {
+    "森林":{forest:0.34,hill:0.06}, "山地":{hill:0.32,forest:0.08},
+    "雪原":{forest:0.14,hill:0.10}, "湿原":{water:0.16,forest:0.14},
+    "湖畔":{water:0.20,forest:0.10}, "港町":{water:0.14,hill:0.06},
+    "砂漠":{hill:0.14}, "高原":{hill:0.16,forest:0.08},
+    "平原":{forest:0.12,hill:0.06}, "都市":{forest:0.10,hill:0.08}
+  }[terrain] || {forest:0.14,hill:0.08};
+  tiles.forEach(function(t){
+    if(t.terrain==="castle") return;
+    if(t.y<=1 || t.y>=BROWS-2) return;      /* keep spawn rows clear */
+    var r = Math.random(), acc = 0;
+    for(var k in mix){ acc += mix[k]; if(r < acc){ t.terrain = k; break; } }
+  });
+  return tiles;
+}
+function makeBattleUnits(b){
+  var units = [], uid = 0;
+  var typeCycle = ["inf","cav","arch","inf","cav","inf","arch"];
+  var defSlots = [[3,0],[2,1],[4,1],[1,1],[5,1],[1,0],[5,0]];
+  var atkSlots = [[3,8],[2,7],[4,7],[1,7],[5,7],[1,8],[5,8]];
+  function build(side, total, hero, slots){
+    var n = Math.max(3, Math.min(7, Math.round(total/300) + 2));
+    var weights = [], types = [];
+    for(var i=0;i<n;i++){
+      if(i===0 && hero){ types.push("hero"); weights.push(1.15); }
+      else {
+        var tp = typeCycle[(i - (hero?1:0) + typeCycle.length) % typeCycle.length];
+        types.push(tp);
+        weights.push(tp==="inf" ? 1.25 : tp==="cav" ? 1.0 : 0.85);
+      }
+    }
+    var wsum = weights.reduce(function(s,w){ return s+w; },0);
+    var assigned = 0;
+    for(var j=0;j<n;j++){
+      var hp = (j===n-1) ? total - assigned : Math.max(10, Math.round(total*weights[j]/wsum));
+      assigned += hp;
+      var u = {
+        uid: uid++, side: side, type: types[j],
+        hero: types[j]==="hero" ? hero : null,
+        name: types[j]==="hero" ? hero.name : BTYPE[types[j]].name + "隊",
+        x: slots[j][0], y: slots[j][1],
+        hp: hp, maxHp: hp, acted: false, skillUsed: false, movedDist: 0, alive: true
+      };
+      units.push(u);
+    }
+  }
+  build("def", Math.max(30, b.defTroops), b.defHero, defSlots);
+  build("atk", Math.max(30, b.atkTroops), b.atkHero, atkSlots);
+  return units;
+}
+
+/* Battle screen; resolves with captured heroes after applyBattle. */
+function runBattleModal(b, playerIsAtk){
+  return new Promise(function(resolve){
+    var from = S.terr[b.fromId], to = S.terr[b.toId];
+    var atkO = ownerOf(from), defO = ownerOf(to);
+    var playerSide = playerIsAtk ? "atk" : "def";
+    var cpuSide = playerIsAtk ? "def" : "atk";
+    var T = {
+      tiles: makeBattleTiles(to.terrain),
+      units: makeBattleUnits(b),
+      turn: 1, phase: "player",          /* player | enemy | anim | done */
+      selected: null, inspected: null, mode: null, /* move | action | attack | skill */
+      movedFrom: null, auto: false, fast: false, over: false,
+      retreatArmed: false, retreated: false, captured: [],
+      log: [], lastHit: null, headline: ""
+    };
+    function delay(ms){ return sleep(T.fast ? Math.round(ms/3.2) : ms); }
+    function tileAt(x,y){ return T.tiles[y*BCOLS+x]; }
+    function unitAt(x,y){
+      for(var i=0;i<T.units.length;i++){
+        var u=T.units[i];
+        if(u.alive && u.x===x && u.y===y) return u;
+      }
+      return null;
+    }
+    function alive(side){ return T.units.filter(function(u){ return u.alive && u.side===side; }); }
+    function sideTroops(side){ return alive(side).reduce(function(s,u){ return s+u.hp; },0); }
+    function dist(a,b2){ return Math.abs(a.x-b2.x) + Math.abs(a.y-b2.y); }
+    function blog(msg){ T.log.push(msg); if(T.log.length>40) T.log.shift(); }
+    function unitLabel(u){ return u.hero ? u.hero.name : u.name; }
+    function rangeOf(u){
+      var t = BTYPE[u.type];
+      var maxR = t.maxR;
+      if(u.type==="hero" && u.hero.ma>=70) maxR = 2;
+      if(u.type==="arch" && tileAt(u.x,u.y).terrain==="hill") maxR = 4;
+      return {min:t.minR, max:maxR};
+    }
+    function skillRange(u){ return (u.hero && u.hero.ma>=55) ? 3 : 1; }
+    function isHealSkill(u){ return !!(u.hero && HEAL_SKILLS[u.hero.skill]); }
+    function defMul(u){
+      var tile = tileAt(u.x,u.y);
+      var m = BTERR[tile.terrain].def;
+      if(tile.terrain==="castle") m += b.wall*0.12;
+      if(u.side==="def" && b.defFaction==="sil") m *= 1.10;
+      if(u.hero) m *= 0.85 + u.hero.tou/300;
+      return m;
+    }
+    function typeAdv(att, def){
+      if(att.type==="cav" && def.type==="arch") return 1.3;
+      if(att.type==="arch" && def.type==="cav") return 1.25;
+      if(att.type==="inf" && def.type==="cav") return 1.2;
+      return 1;
+    }
+    function calcDamage(att, def, opts){
+      opts = opts || {};
+      var base = att.maxHp * (opts.skill ? 0.42 : 0.27);
+      var mul = BTYPE[att.type].power * typeAdv(att,def);
+      if(att.hero) mul *= 0.75 + att.hero.bu/160;
+      if(att.side==="atk" && b.atkFaction==="val") mul *= 1.10;
+      if(att.type==="cav" && att.movedDist>=3 && !opts.counter) mul *= 1.2;
+      if(att.type==="arch" && tileAt(att.x,att.y).terrain==="hill") mul *= 1.15;
+      mul *= 0.65 + 0.35*(att.hp/att.maxHp);
+      if(opts.counter) mul *= 0.6;
+      if(opts.skill && att.hero && att.hero.ma<55) mul *= 1.7;   /* melee skill */
+      var dmg = base * mul / defMul(def);
+      if(!opts.expected) dmg *= rand(0.85,1.15);
+      return Math.max(1, Math.round(dmg));
+    }
+    /* Dijkstra over terrain costs; allies can be passed, enemies block. */
+    function reachable(u){
+      var movePts = BTYPE[u.type].move;
+      var best = {}, out = [];
+      var key = function(x,y){ return x+","+y; };
+      best[key(u.x,u.y)] = 0;
+      var queue = [{x:u.x,y:u.y,c:0}];
+      while(queue.length){
+        queue.sort(function(p,q){ return p.c-q.c; });
+        var cur = queue.shift();
+        if(cur.c > best[key(cur.x,cur.y)]) continue;
+        [[1,0],[-1,0],[0,1],[0,-1]].forEach(function(d){
+          var nx=cur.x+d[0], ny=cur.y+d[1];
+          if(nx<0||ny<0||nx>=BCOLS||ny>=BROWS) return;
+          var occ = unitAt(nx,ny);
+          if(occ && occ.side!==u.side) return;
+          var nc = cur.c + BTERR[tileAt(nx,ny).terrain].cost;
+          if(nc>movePts) return;
+          if(best[key(nx,ny)]===undefined || nc<best[key(nx,ny)]){
+            best[key(nx,ny)] = nc;
+            queue.push({x:nx,y:ny,c:nc});
+          }
+        });
+      }
+      Object.keys(best).forEach(function(k){
+        var p=k.split(","), x=+p[0], y=+p[1];
+        var occ=unitAt(x,y);
+        if(occ && occ!==u) return;               /* cannot stop on a unit */
+        out.push({x:x,y:y,cost:best[k]});
+      });
+      return out;
+    }
+    function targetsFrom(u, x, y, skill){
+      var r = skill ? {min:1, max:skillRange(u)} : rangeOf(u);
+      return alive(u.side==="atk"?"def":"atk").filter(function(e){
+        var d = Math.abs(e.x-x)+Math.abs(e.y-y);
+        return d>=r.min && d<=r.max;
+      });
+    }
+
+    /* ---------- rendering ---------- */
+    function render(){
+      var sel = T.selected, insp = T.inspected;
+      var moveTiles = (sel && T.mode==="move") ? reachable(sel) : [];
+      var moveSet = {};
+      moveTiles.forEach(function(m){ moveSet[m.x+","+m.y]=m.cost; });
+      var targetSet = {};
+      if(sel && (T.mode==="attack"||T.mode==="skill")){
+        targetsFrom(sel, sel.x, sel.y, T.mode==="skill").forEach(function(e){
+          targetSet[e.x+","+e.y]=true;
+        });
+      }
+      var cells = "";
+      T.tiles.forEach(function(tile){
+        var u = unitAt(tile.x,tile.y);
+        var cls = "bt-cell " + tile.terrain;
+        if(moveSet[tile.x+","+tile.y]!==undefined && !(u&&u===sel)) cls += " movable";
+        if(targetSet[tile.x+","+tile.y]) cls += (T.mode==="skill" ? " skill-target" : " targetable");
+        if(sel && sel.x===tile.x && sel.y===tile.y) cls += " selected";
+        if(T.lastHit && T.lastHit.x===tile.x && T.lastHit.y===tile.y) cls += " hit";
+        var label = BTERR[tile.terrain].name + "（" + (tile.x+1) + "," + (tile.y+1) + "）"
+          + (u ? " " + unitLabel(u) + " 兵" + u.hp : "");
+        cells += '<button type="button" class="'+cls+'" data-bx="'+tile.x+'" data-by="'+tile.y+'" aria-label="'+esc(label)+'">';
+        if(BTERR[tile.terrain].glyph) cells += '<span class="bt-terr">'+BTERR[tile.terrain].glyph+'</span>';
+        if(u){
+          var col = u.side==="atk" ? atkO.color : defO.color;
+          var glyph = u.hero ? u.hero.name.charAt(0) : BTYPE[u.type].glyph;
+          cells += '<span class="bt-unit'+(u.hero?" hero":"")+((u.acted&&u.side===playerSide&&T.phase==="player")?" acted":"")+'" style="background:'+col+'">'
+            + '<span class="glyph">'+esc(glyph)+'</span><span class="uhp">'+u.hp+'</span></span>'
+            + '<span class="bt-hpbar"><i style="width:'+Math.max(0,u.hp/u.maxHp*100)+'%"></i></span>';
+        }
+        if(T.lastHit && T.lastHit.x===tile.x && T.lastHit.y===tile.y)
+          cells += '<span class="bt-dmg">'+esc(T.lastHit.text)+'</span>';
+        cells += '</button>';
+      });
+
+      var phaseLabel = T.over ? "戦闘終了"
+        : T.phase==="player" ? "第"+T.turn+"ターン・自軍フェイズ"
+        : "第"+T.turn+"ターン・敵軍フェイズ";
+      var info = "";
+      var focus = sel || insp;
+      if(T.over){
+        info = '<div class="bt-result" style="color:'+(((playerIsAtk&&b.result==="capture")||(!playerIsAtk&&b.result==="repelled"))?"var(--gold)":"var(--red)")+'">'+esc(T.headline)+'</div>'
+          + '攻め手 残兵 '+fmt(sideTroops("atk"))+' ／ 守り手 残兵 '+fmt(sideTroops("def"));
+      } else if(focus){
+        var r = rangeOf(focus);
+        info = '<b>'+esc(unitLabel(focus))+'</b>（'+BTYPE[focus.type].name
+          + (focus.side===playerSide?"・自軍":"・敵軍")+'）兵 '+focus.hp+'/'+focus.maxHp
+          + '　移動 '+BTYPE[focus.type].move+'　射程 '+(r.min===r.max?r.max:r.min+"〜"+r.max)
+          + (focus.hero ? '<br>武力'+focus.hero.bu+' 統率'+focus.hero.tou+' 魔力'+focus.hero.ma
+              +'　必殺技「'+esc(focus.hero.skill)+'」'+(focus.skillUsed?"（使用済み）":"") : "")
+          + '<br>' + hintText();
+      } else {
+        info = hintText();
+      }
+      var actions = "";
+      if(T.over){
+        actions = '<button type="button" class="primary" id="btClose">戦況へ戻る</button>';
+      } else {
+        if(sel && T.mode==="action" && T.phase==="player" && !T.auto){
+          var canAtk = targetsFrom(sel, sel.x, sel.y, false).length>0;
+          var canSkill = sel.hero && !sel.skillUsed
+            && (isHealSkill(sel) || targetsFrom(sel, sel.x, sel.y, true).length>0);
+          actions += '<button type="button" class="primary" id="btAttack"'+(canAtk?"":" disabled")+'>攻撃</button>';
+          if(sel.hero) actions += '<button type="button" id="btSkill"'+(canSkill?"":" disabled")+'>必殺技</button>';
+          actions += '<button type="button" id="btWait">待機</button>';
+          if(T.movedFrom) actions += '<button type="button" id="btUndo">移動取消</button>';
+        } else if(sel && (T.mode==="attack"||T.mode==="skill") && T.phase==="player" && !T.auto){
+          actions += '<button type="button" id="btBack">戻る</button>';
+        } else {
+          actions += '<button type="button" class="primary" id="btEndTurn"'
+            + ((T.phase==="player"&&!T.auto)?"":" disabled")+'>ターン終了</button>';
+        }
+        actions += '<button type="button" id="btAuto" class="'+(T.auto?"toggled":"")+'">オート'+(T.auto?"：入":"")+'</button>';
+        actions += '<button type="button" id="btFast" class="'+(T.fast?"toggled":"")+'">早送り'+(T.fast?"：入":"")+'</button>';
+        actions += '<button type="button" id="btRetreat" class="danger'+(T.retreatArmed?" armed":"")+'">'
+          + (T.retreatArmed ? "本当に撤退？" : "撤退") + '</button>';
+      }
+      $("modalRoot").innerHTML =
+        '<div class="bt-overlay"><div class="bt-wrap" role="dialog" aria-modal="true" aria-label="'+esc(to.name)+'の戦闘フェイズ">'
+        + '<div class="bt-head"><h2>'+esc(to.name)+'の戦い</h2>'
+        + '<span class="bt-phase'+(T.phase==="enemy"?" enemy":"")+'">'+phaseLabel+'</span></div>'
+        + '<div class="bt-versus">'
+        +   '<div class="bt-side"><span class="fname" style="background:'+atkO.color+'">'+esc(atkO.short)+'・攻め手'+(playerIsAtk?"（自軍）":"")+'</span>'
+        +     '<div class="num">'+fmt(sideTroops("atk"))+'</div><small>'+esc(from.name)+'から進軍</small></div>'
+        +   '<div class="bt-side"><span class="fname" style="background:'+defO.color+'">'+esc(defO.short)+'・守り手'+(!playerIsAtk?"（自軍）":"")+'</span>'
+        +     '<div class="num">'+fmt(sideTroops("def"))+'</div><small>'+esc(to.terrain)+'・城壁 '+to.wall+'</small></div>'
+        + '</div>'
+        + '<div class="bt-grid">'+cells+'</div>'
+        + '<div class="bt-info">'+info+'</div>'
+        + '<div class="bt-actions">'+actions+'</div>'
+        + '<div class="bt-log" id="btLog">'+T.log.map(function(l){ return '<div>'+esc(l)+'</div>'; }).join("")+'</div>'
+        + '</div></div>';
+      var logEl = $("btLog"); if(logEl) logEl.scrollTop = logEl.scrollHeight;
+      Array.prototype.forEach.call($("modalRoot").querySelectorAll(".bt-cell"), function(cell){
+        cell.addEventListener("click", function(){
+          onCell(parseInt(cell.getAttribute("data-bx"),10), parseInt(cell.getAttribute("data-by"),10));
+        });
+      });
+      function bind(id, fn){ var el=$(id); if(el) el.addEventListener("click", fn); }
+      bind("btClose", function(){ closeModal(); resolve(T.captured); });
+      bind("btEndTurn", function(){ if(T.phase==="player"&&!T.auto){ sfx("click"); startEnemyPhase(); } });
+      bind("btAuto", function(){
+        T.auto = !T.auto; T.retreatArmed=false; sfx("click"); render();
+        if(T.auto && T.phase==="player") runAutoPlayerPhase();
+      });
+      bind("btFast", function(){ T.fast=!T.fast; sfx("click"); render(); });
+      bind("btRetreat", function(){
+        if(T.phase==="anim"||T.over) return;
+        if(!T.retreatArmed){ T.retreatArmed=true; render(); return; }
+        T.retreated = true;
+        blog(playerIsAtk ? "自軍は撤退を決断し、兵を引いた。" : "自軍は城を捨てて撤退した…。");
+        finishBattle(playerIsAtk ? "repelled" : "capture");
+      });
+      bind("btAttack", function(){ T.mode="attack"; sfx("click"); render(); });
+      bind("btSkill", function(){
+        if(sel && isHealSkill(sel)){ doHealSkill(sel, false); }
+        else { T.mode="skill"; sfx("click"); render(); }
+      });
+      bind("btWait", function(){ if(sel){ blog(unitLabel(sel)+"は待機した。"); finishUnit(sel, false); } });
+      bind("btUndo", function(){
+        if(sel && T.movedFrom){ sel.x=T.movedFrom.x; sel.y=T.movedFrom.y; sel.movedDist=0; T.movedFrom=null; T.mode="move"; sfx("click"); render(); }
+      });
+      bind("btBack", function(){ T.mode="action"; sfx("click"); render(); });
+    }
+    function hintText(){
+      if(T.phase!=="player") return "敵軍が動いています…";
+      if(T.auto) return "オート戦闘中です（もう一度「オート」で手動に戻ります）。";
+      var sel=T.selected;
+      if(!sel) return "自軍ユニットをタップして選んでください。敵ユニットをタップすると情報が見られます。";
+      if(T.mode==="move") return "青いマスをタップして移動。射程内の敵を直接タップすればその場で攻撃できます。";
+      if(T.mode==="action") return "行動を選んでください。城のマスを占拠すれば制圧できます。";
+      if(T.mode==="attack") return "赤枠の敵をタップして攻撃してください。";
+      if(T.mode==="skill") return "紫枠の敵をタップして必殺技を放ってください。";
+      return "";
+    }
+
+    /* ---------- battle flow ---------- */
+    function checkEnd(){
+      if(T.over) return true;
+      if(alive("def").length===0){ finishBattle("capture"); return true; }
+      if(alive("atk").length===0){ finishBattle("repelled"); return true; }
+      var occupier = unitAt(3,0);
+      if(occupier && occupier.side==="atk" && occupier.acted){
+        blog(unitLabel(occupier)+"が城を占拠した！");
+        finishBattle("capture"); return true;
+      }
+      return false;
+    }
+    function finishUnit(u, byAI){
+      u.acted = true;
+      if(T.selected===u){ T.selected=null; T.mode=null; T.movedFrom=null; }
+      render();
+      if(checkEnd()) return;
+      if(!byAI && T.phase==="player" && !T.auto
+         && alive(playerSide).every(function(x){ return x.acted; })){
+        blog("自軍の全ユニットが行動を終えた。");
+        render();
+        setTimeout(function(){ if(!T.over && T.phase==="player" && !T.auto) startEnemyPhase(); }, T.fast?120:420);
+      }
+    }
+    function applyDamage(att, def, dmg, label){
+      def.hp = Math.max(0, def.hp - dmg);
+      T.lastHit = {x:def.x, y:def.y, text:"-"+dmg};
+      blog(label);
+      if(def.hp<=0){
+        def.alive = false;
+        blog(def.hero ? def.hero.name+"は負傷して戦線を離れた！" : def.name+"は壊滅した！");
+      }
+      render();
+    }
+    async function doAttack(att, def, opts){
+      opts = opts || {};
+      var prevPhase = T.phase;
+      T.phase = "anim";
+      if(opts.skill){
+        att.skillUsed = true;
+        sfx("magic");
+        var dmg = calcDamage(att, def, {skill:true});
+        applyDamage(att, def, dmg,
+          att.hero.name+"の必殺技「"+att.hero.skill+"」！ "+unitLabel(def)+"に"+dmg+"の損害！");
+        await delay(620);
+        if(att.hero.ma>=55 && !T.over){
+          var splash = alive(def.side).filter(function(e){ return e!==def && dist(e,def)===1; });
+          for(var i=0;i<splash.length;i++){
+            var sd = Math.max(1, Math.round(dmg*0.5));
+            applyDamage(att, splash[i], sd, "余波が"+unitLabel(splash[i])+"にも"+sd+"の損害！");
+            await delay(420);
+          }
+        }
+      } else {
+        sfx("hit");
+        var d1 = calcDamage(att, def, {});
+        applyDamage(att, def, d1,
+          unitLabel(att)+"の攻撃！ "+unitLabel(def)+"に"+d1+"の損害。");
+        await delay(560);
+        if(def.alive && !opts.noCounter){
+          var r = rangeOf(def), dd = dist(att,def);
+          if(dd>=r.min && dd<=r.max){
+            sfx("hit");
+            var d2 = calcDamage(def, att, {counter:true});
+            applyDamage(def, att, d2,
+              unitLabel(def)+"の反撃！ "+unitLabel(att)+"に"+d2+"の損害。");
+            await delay(560);
+          }
+        }
+      }
+      T.lastHit = null;
+      T.phase = prevPhase;
+      finishUnit(att, !!opts.byAI);
+    }
+    async function doHealSkill(u, byAI){
+      var prevPhase = T.phase;
+      T.phase = "anim";
+      u.skillUsed = true;
+      sfx("magic");
+      var healed = [];
+      alive(u.side).forEach(function(a){
+        if(dist(a,u)<=2 && a.hp<a.maxHp){
+          var amt = Math.min(a.maxHp-a.hp, Math.round(a.maxHp*0.35));
+          a.hp += amt; healed.push(unitLabel(a)+"+"+amt);
+        }
+      });
+      T.lastHit = {x:u.x, y:u.y, text:"回復"};
+      blog(u.hero.name+"の「"+u.hero.skill+"」！ "+(healed.length?healed.join("、"):"しかし回復する味方がいなかった。"));
+      render();
+      await delay(620);
+      T.lastHit = null;
+      T.phase = prevPhase;
+      finishUnit(u, !!byAI);
+    }
+    function onCell(x,y){
+      if(T.over || T.phase!=="player" || T.auto) return;
+      T.retreatArmed = false;
+      var u = unitAt(x,y);
+      var sel = T.selected;
+      if(sel && (T.mode==="attack"||T.mode==="skill")){
+        if(u && u.side!==playerSide
+           && targetsFrom(sel, sel.x, sel.y, T.mode==="skill").indexOf(u)>=0){
+          doAttack(sel, u, {skill:T.mode==="skill"});
+          return;
+        }
+        render(); return;
+      }
+      if(sel && T.mode==="move"){
+        if(u===sel){ T.selected=null; T.mode=null; sfx("click"); render(); return; }
+        if(u && u.side!==playerSide
+           && targetsFrom(sel, sel.x, sel.y, false).indexOf(u)>=0){
+          doAttack(sel, u, {}); return;      /* attack without moving */
+        }
+        var dest = reachable(sel).filter(function(m){ return m.x===x&&m.y===y; })[0];
+        if(dest){
+          T.movedFrom = {x:sel.x, y:sel.y};
+          sel.x=x; sel.y=y; sel.movedDist=dest.cost;
+          T.mode="action"; sfx("click"); render(); return;
+        }
+        if(u && u.side===playerSide && !u.acted){
+          T.selected=u; T.inspected=null; sfx("click"); render(); return;
+        }
+        render(); return;
+      }
+      if(sel && T.mode==="action"){
+        if(u && u.side!==playerSide
+           && targetsFrom(sel, sel.x, sel.y, false).indexOf(u)>=0){
+          doAttack(sel, u, {}); return;
+        }
+        render(); return;
+      }
+      if(u && u.side===playerSide){
+        if(u.acted){ T.inspected=u; toast(unitLabel(u)+"は行動済みです"); render(); return; }
+        T.selected=u; T.inspected=null; T.mode="move"; sfx("click"); render(); return;
+      }
+      T.inspected = u || null;
+      render();
+    }
+
+    /* ---------- AI (enemy units + auto mode) ---------- */
+    function aiPlan(u){
+      var spots = reachable(u);
+      var best = null;
+      spots.forEach(function(s){
+        var tile = tileAt(s.x,s.y);
+        var terrainBonus = (BTERR[tile.terrain].def-1)*60
+          + (tile.terrain==="castle" ? (u.side==="def"?45:70) : 0);
+        var exposure = alive(u.side==="atk"?"def":"atk").filter(function(e){
+          return Math.abs(e.x-s.x)+Math.abs(e.y-s.y) <= 4;
+        }).length * 7;
+        targetsFrom(u, s.x, s.y, false).forEach(function(e){
+          var savedX=u.x, savedY=u.y, savedMoved=u.movedDist;
+          u.x=s.x; u.y=s.y; u.movedDist=s.cost;
+          var dmg = calcDamage(u, e, {expected:true});
+          var counter = 0;
+          var r=rangeOf(e), dd=Math.abs(e.x-s.x)+Math.abs(e.y-s.y);
+          if(e.hp>dmg && dd>=r.min && dd<=r.max)
+            counter = calcDamage(e, u, {expected:true, counter:true});
+          u.x=savedX; u.y=savedY; u.movedDist=savedMoved;
+          var score = dmg*1.4 + (dmg>=e.hp?120:0) + (e.hero?35:0)
+                    - counter*1.1 + terrainBonus - exposure;
+          if(!best || score>best.score)
+            best = {score:score, x:s.x, y:s.y, cost:s.cost, target:e, skill:false};
+        });
+        if(u.hero && !u.skillUsed && !isHealSkill(u)){
+          targetsFrom(u, s.x, s.y, true).forEach(function(e){
+            var savedX=u.x, savedY=u.y;
+            u.x=s.x; u.y=s.y;
+            var dmg = calcDamage(u, e, {expected:true, skill:true});
+            u.x=savedX; u.y=savedY;
+            var score = dmg*1.5 + (dmg>=e.hp?140:0) + (e.hero?40:0) + terrainBonus - exposure;
+            if(score>150 && (!best || score>best.score))
+              best = {score:score, x:s.x, y:s.y, cost:s.cost, target:e, skill:true};
+          });
+        }
+      });
+      if(best) return best;
+      /* no attack available: advance (or hold the castle) */
+      var foes = alive(u.side==="atk"?"def":"atk");
+      var castleFree = !unitAt(3,0);
+      var bestSpot = null, bestScore = -Infinity;
+      spots.forEach(function(s){
+        var nearest = Math.min.apply(null, foes.map(function(e){
+          return Math.abs(e.x-s.x)+Math.abs(e.y-s.y);
+        }));
+        var score = -nearest*22 + (BTERR[tileAt(s.x,s.y).terrain].def-1)*50;
+        if(u.side==="atk" && castleFree)
+          score -= (Math.abs(3-s.x)+Math.abs(0-s.y))*6;
+        if(u.side==="def" && u.hero){
+          /* defending hero guards the castle unless foes are close */
+          score -= (Math.abs(3-s.x)+Math.abs(0-s.y))*16;
+          if(nearest>4) score -= Math.abs(s.y-u.y)*10;
+        }
+        if(score>bestScore){ bestScore=score; bestSpot=s; }
+      });
+      return {x:bestSpot.x, y:bestSpot.y, cost:bestSpot.cost, target:null, skill:false};
+    }
+    async function aiAct(u){
+      if(!u.alive || u.acted || T.over) return;
+      if(u.hero && !u.skillUsed && isHealSkill(u)){
+        var wounded = alive(u.side).filter(function(a){
+          return dist(a,u)<=2 && a.hp < a.maxHp*0.65;
+        });
+        if(wounded.length>=2 || (wounded.length===1 && wounded[0]===u)){
+          await doHealSkill(u, true); return;
+        }
+      }
+      var plan = aiPlan(u);
+      if(plan.x!==u.x || plan.y!==u.y){
+        u.x=plan.x; u.y=plan.y; u.movedDist=plan.cost;
+        sfx("click"); render();
+        await delay(340);
+      } else {
+        u.movedDist = 0;
+      }
+      if(T.over) return;
+      if(plan.target && plan.target.alive){
+        await doAttack(u, plan.target, {skill:plan.skill, byAI:true});
+      } else {
+        finishUnit(u, true);
+      }
+    }
+    async function runAutoPlayerPhase(){
+      if(T.phase!=="player") return;
+      T.selected=null; T.mode=null;
+      render();
+      var mine = alive(playerSide).filter(function(u){ return !u.acted; });
+      for(var i=0;i<mine.length;i++){
+        if(T.over || !T.auto) { render(); return; }
+        await aiAct(mine[i]);
+        if(T.over) return;
+      }
+      if(T.auto && !T.over) startEnemyPhase();
+      else render();
+    }
+    async function startEnemyPhase(){
+      if(T.over) return;
+      T.selected=null; T.mode=null; T.phase="enemy";
+      blog("敵軍フェイズ ―");
+      render();
+      await delay(480);
+      var foes = alive(cpuSide);
+      foes.forEach(function(u){ u.acted=false; u.movedDist=0; });
+      for(var i=0;i<foes.length;i++){
+        if(T.over) return;
+        await aiAct(foes[i]);
+        if(T.over) return;
+      }
+      T.turn++;
+      if(T.turn>BTURN_LIMIT){
+        blog("攻め手は攻めあぐね、撤退した。");
+        finishBattle("repelled");
+        return;
+      }
+      alive(playerSide).forEach(function(u){ u.acted=false; u.movedDist=0; });
+      T.phase="player";
+      blog("第"+T.turn+"ターン ― 自軍フェイズ");
+      sfx("click");
+      render();
+      if(T.auto) runAutoPlayerPhase();
+    }
+    function finishBattle(result){
+      if(T.over) return;
+      T.over = true; T.phase = "done"; T.selected=null; T.mode=null;
+      b.result = result;
+      b.atkTroops = sideTroops("atk");
+      b.defTroops = sideTroops("def");
+      b.round = T.turn;
+      b.lines.push(to.name+"の戦いは"+T.turn+"ターンで決着した。");
+      var retreatSurvivors = (T.retreated && !playerIsAtk) ? b.defTroops : 0;
+      T.captured = applyBattle(b);
+      if(retreatSurvivors>0){
+        var others = factionTerr(S.player).filter(function(t){ return t.id!==b.toId; })
+          .sort(function(p,q){ return q.troops-p.troops; });
+        if(others.length){
+          others[0].troops += retreatSurvivors;
+          logMsg("撤退した守備兵"+fmt(retreatSurvivors)+"は"+others[0].name+"へ合流した。");
+        }
+      }
+      var playerWon = (playerIsAtk && result==="capture") || (!playerIsAtk && result==="repelled");
+      T.headline = result==="capture"
+        ? (playerIsAtk ? to.name+"を制圧した！" : to.name+"が陥落した…")
+        : (playerIsAtk ? "攻めは退けられた" : to.name+"を守り切った！");
+      logMsg(to.name+"の戦い："+(result==="capture"
+        ? atkO.short+"が制圧（残存兵 "+fmt(S.terr[b.toId].troops)+"）。"
+        : defO.short+"が守り切った（守備兵 "+fmt(S.terr[b.toId].troops)+"）。"));
+      blog(T.headline);
+      sfx(playerWon ? "win" : "lose");
+      renderAll();
+      render();
+    }
+
+    blog(playerIsAtk
+      ? "戦闘フェイズ開始。敵を全滅させるか、城（上中央）を占拠すれば制圧できる。"
+      : "防衛戦開始。城を守り切り、攻め手を退けよ。");
+    render();
+  });
+}
+
+async function offerCapturedHeroes(list, atTerrId){
+  for(var i=0;i<list.length;i++){
+    var h=list[i];
+    var choice = await modalChoice(
+      '<h2>捕らえた英雄</h2><p class="lead">「'+esc(h.name)+'」（'+esc(h.title)+'）を捕らえた。登用すれば味方として戦ってくれる。</p>'
+      + heroCardHTML(h)
+      + '<div class="modal-btns"><button type="button" data-choice="free">解放する</button>'
+      + '<button type="button" class="primary" data-choice="hire">登用する</button></div>'
+    );
+    if(choice==="hire"){
+      h.faction=S.player; h.loc=atTerrId; sfx("win");
+      logMsg(h.name+"が"+FACTIONS[S.player].short+"に仕官した！");
+      toast(h.name+"が仲間になった");
+    } else {
+      h.loc=-2;
+      logMsg(h.name+"を解放した。"+h.name+"は去っていった。");
+    }
+    renderAll();
+  }
+}
+async function playerAttack(fromId, toId, send, hero){
+  S.busy=true; renderAll();
+  S.stats.battles++;
+  var b=battleSetup(fromId,toId,send,hero);
+  logMsg(S.terr[fromId].name+"から"+S.terr[toId].name+"へ出撃（兵 "+fmt(send)+(hero?"、"+hero.name+"率いる":"")+"）。");
+  var captured=await runBattleModal(b,true);
+  if(b.result==="capture"){ S.stats.wins++; S.selected=toId; }
+  renderAll();
+  await offerCapturedHeroes(captured,toId);
+  S.busy=false; renderAll();
+  checkEnd();
+}
+
+/* ================= CPU ================= */
+function collectIncome(fid){
+  var income=factionTerr(fid).reduce(function(s,t){ return s+terrIncome(t); },0);
+  if(fid!==S.player) income=Math.round(income*DIFF[S.diff].cpuIncome);
+  var upkeep=Math.round(factionTroops(fid)/100)*5;
+  S.gold[fid]+=income-upkeep;
+  var deserted=0;
+  if(S.gold[fid]<0){
+    S.gold[fid]=0;
+    factionTerr(fid).forEach(function(t){
+      var loss=Math.round(t.troops*0.12); t.troops-=loss; deserted+=loss;
+    });
+  }
+  return {income:income,upkeep:upkeep,deserted:deserted};
+}
+async function cpuTurn(fid){
+  if(factionTerr(fid).length===0) return;
+  collectIncome(fid);
+  var d=DIFF[S.diff];
+  var myTerr=factionTerr(fid).slice().sort(function(a,b){ return b.troops-a.troops; });
+  for(var i=0;i<myTerr.length;i++){
+    if(S.over) return;
+    var t=S.terr[myTerr[i].id];
+    if(t.owner!==fid) continue;              /* lost during this turn */
+    /* pick weakest adjacent target */
+    var targets=neighbors(t.id).filter(function(id){ return S.terr[id].owner!==fid; })
+      .sort(function(a,b){ return S.terr[a].troops-S.terr[b].troops; });
+    var acted=false;
+    if(targets.length && t.troops>=450){
+      var tgt=S.terr[targets[0]];
+      var need=tgt.troops*(tgt.owner==="neutral"?1.25:1.45)*(1+tgt.wall*0.06);
+      /* capitals are prized */
+      if(t.troops>need && chance(d.aggression)){
+        var send=Math.round(t.troops*0.78/10)*10;
+        var hero=leadHero(t.id);
+        logMsg(FACTIONS[fid].short+"の"+t.name+"が"+tgt.name+"へ進軍した（兵 "+fmt(send)+"）。");
+        renderAll();
+        await sleep(550);
+        var b=battleSetup(t.id,tgt.id,send,hero);
+        if(tgt.owner===S.player){
+          await runBattleModal(b,false);
+        } else {
+          while(!b.done) battleRound(b);
+          applyBattle(b);
+          logMsg(tgt.name+"の戦い："+(b.result==="capture"
+            ? FACTIONS[fid].short+"が制圧した。"
+            : ownerOf(tgt).short+"が守り切った。"));
+        }
+        acted=true;
+        renderAll();
+        if(checkEnd()) return;
+        await sleep(350);
+      }
+    }
+    if(acted) continue;
+    /* domestic / reposition */
+    var frontline=targets.length>0;
+    if(t.troops<750 && S.gold[fid]>=COST.recruit && t.troops<troopCap(t)){
+      S.gold[fid]-=COST.recruit;
+      t.troops+=Math.min(COST.recruitAmt,troopCap(t)-t.troops);
+    } else if(!frontline && t.troops>700){
+      var dests=neighbors(t.id).filter(function(id){
+        return S.terr[id].owner===fid && neighbors(id).some(function(n){ return S.terr[n].owner!==fid; });
+      });
+      if(dests.length){
+        var dest=S.terr[dests[0]];
+        var mv=Math.min(Math.round(t.troops*0.5), Math.max(0,troopCap(dest)-dest.troops));
+        if(mv>=100){ t.troops-=mv; dest.troops+=mv; var h2=leadHero(t.id); if(h2&&!leadHero(dest.id)) h2.loc=dest.id; }
+      }
+    } else if(t.dev<5 && S.gold[fid]>(fid==="sil"?COST.developSil:COST.develop)+150 && chance(0.7)){
+      S.gold[fid]-=(fid==="sil"?COST.developSil:COST.develop); t.dev++;
+    } else if(frontline && t.wall<3 && S.gold[fid]>=COST.wall+100 && chance(0.5)){
+      S.gold[fid]-=COST.wall; t.wall++;
+    } else if(S.gold[fid]>=COST.recruit && t.troops<troopCap(t)){
+      S.gold[fid]-=COST.recruit;
+      t.troops+=Math.min(COST.recruitAmt,troopCap(t)-t.troops);
+    }
+    renderAll();
+    await sleep(160);
+  }
+}
+/* ================= turn flow & events ================= */
+async function endTurn(){
+  if(S.busy||S.over) return;
+  S.mode=null; S.busy=true; renderAll();
+  var cpus=Object.keys(FACTIONS).filter(function(f){ return f!==S.player; });
+  for(var i=0;i<cpus.length;i++){
+    await cpuTurn(cpus[i]);
+    if(S.over){ S.busy=false; renderAll(); return; }
+  }
+  S.turn++;
+  S.acted={};
+  logHead(dateLabel());
+  var r=collectIncome(S.player);
+  logMsg("収入 "+fmt(r.income)+"金、兵の維持費 "+fmt(r.upkeep)+"金。金庫は "+fmt(S.gold[S.player])+"金。");
+  if(r.deserted>0){
+    logMsg("金が尽き、兵 "+fmt(r.deserted)+"が離散してしまった…。");
+    toast("金不足で兵が離散した");
+  }
+  /* keep selection valid */
+  if(S.terr[S.selected].owner!==S.player){
+    var mine=factionTerr(S.player);
+    if(mine.length) S.selected=mine[0].id;
+  }
+  S.busy=false; renderAll();
+  if(checkEnd()) return;
+  await maybeEvent();
+  renderAll();
+}
+async function maybeEvent(){
+  if(S.turn<3 || !chance(0.38)) return;
+  var roll=Math.random();
+  if(roll<0.34 && S.visitorIdx<VISITOR_POOL.length){
+    var v=VISITOR_POOL[S.visitorIdx++];
+    var hero={id:100+S.visitorIdx,name:v.name,title:v.title,faction:"neutral",
+              bu:v.bu,tou:v.tou,ma:v.ma,skill:v.skill,loc:-1,leader:false,level:1,exp:0};
+    var cap=S.terr.filter(function(t){ return t.capitalOf===S.player && t.owner===S.player; })[0]
+         || factionTerr(S.player)[0];
+    var canPay=S.gold[S.player]>=COST.hire;
+    var choice=await modalChoice(
+      '<h2>英雄の来訪</h2><p class="lead">「'+esc(v.name)+'」（'+esc(v.title)+'）が仕官を願い出ている。'
+      +(canPay?"支度金 "+COST.hire+"金で登用できる。":"しかし支度金 "+COST.hire+"金が足りない…。")+'</p>'
+      + heroCardHTML(hero)
+      + '<div class="modal-btns"><button type="button" data-choice="no">見送る</button>'
+      + '<button type="button" class="primary" data-choice="yes"'+(canPay?"":" disabled")+'>登用する（金 '+COST.hire+'）</button></div>'
+    );
+    if(choice==="yes" && canPay){
+      S.gold[S.player]-=COST.hire;
+      hero.faction=S.player; hero.loc=cap.id;
+      S.heroes.push(hero); sfx("win");
+      logMsg(v.name+"が"+cap.name+"に着任した！");
+      toast(v.name+"が仲間になった");
+    } else {
+      logMsg(v.name+"は去っていった。");
+    }
+  } else if(roll<0.62){
+    var gain=Math.round(rand(450,900));
+    S.gold[S.player]+=gain; sfx("coin");
+    await modalChoice('<h2>豊作の知らせ</h2><p class="lead">領地は実りに恵まれ、商人たちが税を納めた。<br><b>金 +'+fmt(gain)+'</b></p>'
+      + '<div class="modal-btns"><button type="button" class="primary" data-choice="ok">喜ばしい</button></div>');
+    logMsg("豊作により金 "+fmt(gain)+"を得た。");
+  } else if(roll<0.84){
+    var mine=factionTerr(S.player);
+    var t=mine[Math.floor(Math.random()*mine.length)];
+    var loss=Math.min(t.troops, Math.round(rand(80,200)));
+    t.troops-=loss; sfx("hit");
+    await modalChoice('<h2>魔物の襲撃</h2><p class="lead">'+esc(t.name)+'に魔物の群れが現れ、守備隊と交戦した。<br><b>兵 -'+fmt(loss)+'</b>（残り '+fmt(t.troops)+'）</p>'
+      + '<div class="modal-btns"><button type="button" class="primary" data-choice="ok">討伐を命じる</button></div>');
+    logMsg(t.name+"が魔物に襲われ、兵 "+fmt(loss)+"を失った。");
+  } else {
+    var hs=S.heroes.filter(function(h){ return h.faction===S.player && h.loc>=0; });
+    if(hs.length){
+      var h=hs[Math.floor(Math.random()*hs.length)];
+      gainExp(h,60);
+      await modalChoice('<h2>修行の成果</h2><p class="lead">'+esc(h.name)+'は武者修行の旅から戻り、一回り大きくなった。</p>'
+        + heroCardHTML(h)
+        + '<div class="modal-btns"><button type="button" class="primary" data-choice="ok">頼もしい</button></div>');
+      logMsg(h.name+"が修行で成長した。");
+    }
+  }
+}
+function checkEnd(){
+  if(S.over) return true;
+  var caps=S.terr.filter(function(t){ return t.capitalOf; });
+  var playerCaps=caps.filter(function(t){ return t.owner===S.player; }).length;
+  var playerTerr=factionTerr(S.player).length;
+  var winner=null;
+  Object.keys(FACTIONS).forEach(function(fid){
+    if(caps.every(function(t){ return t.owner===fid; })) winner=fid;
+    if(factionTerr(fid).length===S.terr.length) winner=fid;
+  });
+  if(playerTerr===0) winner="__defeat__";
+  if(!winner) return false;
+  S.over=true; S.busy=false;
+  var won=winner===S.player;
+  sfx(won?"win":"lose");
+  logMsg(won?"大陸は統一され、新たな王が誕生した！":"戦いは終わった…。");
+  renderAll();
+  var title=won?"王冠はあなたのものに":"敗北";
+  var body=won
+    ? (playerTerr===S.terr.length?"全12領地を統一した。":"三つの首都を制圧した。")+"大陸アステリアに平和が戻る。"
+    : (playerTerr===0?"全ての領地を失った。":FACTIONS[winner].name+"が大陸を制した。")+"再び旗を揚げる日を夢見て…。";
+  showModal('<h2>'+title+'</h2><p class="lead">'+esc(body)+'</p>'
+    + '<div class="kv" style="grid-template-columns:repeat(3,1fr)">'
+    + '<div><b>'+dateLabel()+'</b><small>到達年月</small></div>'
+    + '<div><b>'+S.stats.wins+' / '+S.stats.battles+'</b><small>戦闘の勝利</small></div>'
+    + '<div><b>'+playerTerr+'領地</b><small>最終領地</small></div></div>'
+    + '<div class="modal-btns"><button type="button" id="againBtn">国を選び直す</button>'
+    + '<button type="button" class="primary" id="retryBtn">同じ国でもう一度</button></div>');
+  $("againBtn").addEventListener("click", function(){ closeModal(); backToStart(); });
+  $("retryBtn").addEventListener("click", function(){
+    closeModal(); initGame(S.player,S.diff); toast("新たな戦いが始まる");
+  });
+  return true;
+}
+function backToStart(){
+  S=null;
+  $("gameScreen").classList.add("hidden");
+  $("startScreen").classList.remove("hidden");
+  window.scrollTo(0,0);
+}
+
+/* ================= start screen wiring ================= */
+function buildStartScreen(){
+  var html="";
+  Object.keys(FACTIONS).forEach(function(fid){
+    var f=FACTIONS[fid];
+    html+='<button type="button" class="kcard'+(fid===chosenFaction?" sel":"")+'" data-faction="'+fid+'">'
+      + '<span class="emblem" style="background:'+f.color+'">'+emblemSVG(f.emblem,34)+'</span>'
+      + '<h3>'+esc(f.name)+'</h3><div class="leader">君主：'+esc(f.leader)+'</div>'
+      + '<p>'+esc(f.desc)+'</p><div class="trait">'+esc(f.trait)+'</div></button>';
+  });
+  $("kingdomCards").innerHTML=html;
+  Array.prototype.forEach.call($("kingdomCards").querySelectorAll("[data-faction]"), function(b){
+    b.addEventListener("click", function(){
+      chosenFaction=b.getAttribute("data-faction"); sfx("click"); buildStartScreen();
+    });
+  });
+}
+Array.prototype.forEach.call($("diffBtns").querySelectorAll("[data-diff]"), function(b){
+  b.addEventListener("click", function(){
+    chosenDiff=b.getAttribute("data-diff"); sfx("click");
+    Array.prototype.forEach.call($("diffBtns").querySelectorAll("[data-diff]"), function(x){
+      x.classList.toggle("sel", x===b);
+    });
+  });
+});
+$("startBtn").addEventListener("click", function(){
+  sfx("win");
+  $("startScreen").classList.add("hidden");
+  $("gameScreen").classList.remove("hidden");
+  initGame(chosenFaction, chosenDiff);
+  window.scrollTo(0,0);
+  toast(FACTIONS[chosenFaction].name+"として出陣！");
+});
+$("endTurnBtn").addEventListener("click", endTurn);
+$("restartBtn").addEventListener("click", async function(){
+  if(S && S.busy) return;
+  var c=await modalChoice('<h2>最初から始める</h2><p class="lead">現在の戦況は失われます。よろしいですか？</p>'
+    + '<div class="modal-btns"><button type="button" data-choice="no">続ける</button>'
+    + '<button type="button" class="danger" data-choice="yes">最初から</button></div>');
+  if(c==="yes") backToStart();
+});
+$("soundBtn").addEventListener("click", function(){
+  soundOn=!soundOn;
+  $("soundBtn").textContent="音："+(soundOn?"入":"切");
+  if(soundOn) sfx("click");
+});
+buildStartScreen();
+</script>
+</body>
+</html>
