@@ -56,6 +56,14 @@ h1,h2,h3,.serif{font-family:"Shippori Mincho B1",serif}
 .diff small{display:block;font-weight:700;color:var(--muted);font-size:11.5px;margin-top:2px}
 .start-btn{display:block;width:100%;margin-top:26px;padding:16px;font-size:21px;font-weight:900;letter-spacing:.2em;
   border:none;border-radius:14px;background:linear-gradient(180deg,var(--gold2),var(--gold));color:#2a1f05;box-shadow:var(--shadow)}
+.continue-box{background:var(--panel);border:2px solid var(--gold2);border-radius:16px;padding:16px;margin:18px 0 4px;box-shadow:var(--shadow)}
+.continue-box h2{margin:0 0 4px;font-size:20px}
+.save-meta{font-weight:700;line-height:1.75;font-size:14.5px;margin:0}
+.save-note{color:var(--muted);font-weight:700;font-size:12.5px;line-height:1.65;margin:8px 0 0}
+.continue-btn{display:block;width:100%;margin-top:12px;padding:15px;font-size:20px;font-weight:900;letter-spacing:.18em;
+  border:none;border-radius:14px;background:linear-gradient(180deg,var(--gold2),var(--gold));color:#2a1f05;box-shadow:var(--shadow)}
+.delete-save-btn{display:block;width:100%;margin-top:10px;padding:10px;font-size:14px;font-weight:900;
+  border:2px solid var(--red);border-radius:12px;background:transparent;color:var(--red)}
 .howto{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px 20px;margin-top:22px;line-height:1.85;font-size:14.5px}
 .howto h3{margin:0 0 8px}
 .howto ul{margin:0;padding-left:1.3em}
@@ -184,7 +192,8 @@ input[type=range]{width:100%;height:44px;accent-color:var(--gold)}
 .bt-side .num{font-size:19px;font-weight:900;line-height:1.25}
 .bt-side small{color:var(--muted);font-weight:700;font-size:11.5px}
 .bt-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin:0 auto;
-  width:min(94vw,440px,calc((100dvh - 385px)*7/9));min-width:280px}
+  width:min(94vw,440px,calc((100dvh - 410px)*7/9));min-width:280px}
+.bt-save-note{text-align:center;color:var(--muted);font-weight:700;font-size:11.5px;line-height:1.5;margin:0 0 7px}
 .bt-cell{position:relative;aspect-ratio:1;border:1px solid rgba(60,45,15,.35);border-radius:7px;padding:0;
   min-height:0;display:grid;place-items:center;background:#cdbb85;overflow:hidden}
 .bt-cell.forest{background:#7fae6d}.bt-cell.hill{background:#b39d74}
@@ -236,6 +245,8 @@ input[type=range]{width:100%;height:44px;accent-color:var(--gold)}
   <p class="story">大陸アステリアは三つの国に割れ、王冠の座は空位となった。<br>
   領地を治めて<b>金と兵</b>を蓄え、<b>英雄</b>を率いて進軍し、<b>三つの首都</b>をすべて制した者が新たな王となる。</p>
 
+  <div id="continueBox" class="continue-box hidden"></div>
+
   <p class="sec-label">仕える国を選ぶ</p>
   <div class="kingdoms" id="kingdomCards"></div>
 
@@ -256,6 +267,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--gold)}
       <li>出撃・防衛では<b>戦闘フェイズ</b>に入ります。英雄・歩兵・騎兵・弓兵のユニットをタップして移動し、攻撃・必殺技・待機を選んで戦います。森や山、城のマスは防御に有利です。敵を全滅させるか城を占拠すれば制圧、苦しければ撤退もできます（オート／早送りもあり）。</li>
       <li>毎月、領地から<b>収入</b>が入り、兵の<b>維持費</b>が引かれます。金が尽きると兵が離散します。</li>
       <li>「ターン終了」で敵国が動きます。<b>三首都の制圧</b>か<b>全12領地の統一</b>で勝利、全領地を失うと敗北です。</li>
+      <li>戦況は<b>自動セーブ</b>されます。ページを閉じても、次に開いたときに「つづきから」で再開できます。ただし戦闘フェイズ中や敵ターン中に閉じた場合は、直前の自軍ターン（戦闘開始前）の状態から再開します。</li>
     </ul>
   </div>
 </div>
@@ -268,8 +280,9 @@ input[type=range]{width:100%;height:44px;accent-color:var(--gold)}
     <span class="stat"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V8l3-2V4h3v2h4V4h3v2l3 2v13h-6v-5a2 2 0 0 0-4 0v5z" fill="currentColor"/></svg><span id="stTerr">0</span><small>/12領地</small></span>
     <span class="stat"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.5 9.3-8 11-4.5-1.7-8-6-8-11V5z" fill="currentColor"/></svg><span id="stTroops">0</span><small>総兵力</small></span>
     <span class="spacer"></span>
+    <span class="stat" id="saveStatus"><small>自動セーブ</small></span>
     <button type="button" class="icon-btn" id="soundBtn">音：入</button>
-    <button type="button" class="icon-btn" id="restartBtn">最初から</button>
+    <button type="button" class="icon-btn" id="restartBtn">タイトルへ</button>
   </div>
   <div class="wrap">
     <p class="objective" id="objective"></p>
@@ -395,6 +408,217 @@ function toast(msg){
   clearTimeout(toastTimer);
   toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 2600);
 }
+
+/* ================= auto-save (localStorage) =================
+   The strategic-map state is saved after every command / turn change.
+   While a battle phase or the enemy turn is running (S.busy) saving is
+   suspended, so closing the page then resumes from the state just before
+   that battle / enemy turn instead of a half-applied one. */
+var SAVE_KEY = "asteria-war-save";
+var SAVE_VERSION = 1;
+var lastSavedAt = null;
+var suppressAutoSave = false;
+var saveWarned = false;
+
+function turnDateLabel(turn){
+  return Math.floor((turn-1)/12)+1 + "年" + ((turn-1)%12+1) + "月";
+}
+function pad2(n){ return (n<10?"0":"") + n; }
+function saveTimeLabel(ts){
+  var d = new Date(ts);
+  return pad2(d.getHours()) + ":" + pad2(d.getMinutes());
+}
+function saveDateTimeLabel(ts){
+  var d = new Date(ts);
+  return d.getFullYear() + "/" + (d.getMonth()+1) + "/" + d.getDate()
+       + " " + saveTimeLabel(ts);
+}
+function updateSaveStatus(){
+  var el = $("saveStatus");
+  if(!el) return;
+  el.innerHTML = lastSavedAt
+    ? "<small>保存済み " + saveTimeLabel(lastSavedAt) + "</small>"
+    : "<small>自動セーブ</small>";
+}
+function captureLog(){
+  return Array.prototype.map.call($("log").children, function(el){
+    return {head: el.className.indexOf("turn-head")>=0, text: el.textContent};
+  });
+}
+function saveGame(){
+  if(!S || S.busy || S.over || suppressAutoSave) return false;
+  try{
+    var payload = {
+      version: SAVE_VERSION,
+      savedAt: Date.now(),
+      soundOn: soundOn,
+      state: {
+        player: S.player, diff: S.diff, turn: S.turn, selected: S.selected,
+        gold: S.gold, acted: S.acted, stats: S.stats, visitorIdx: S.visitorIdx,
+        terr: S.terr, heroes: S.heroes, log: captureLog()
+      }
+    };
+    localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+    lastSavedAt = payload.savedAt;
+    updateSaveStatus();
+    return true;
+  }catch(e){
+    var el = $("saveStatus");
+    if(el) el.innerHTML = "<small>セーブ不可</small>";
+    if(!saveWarned){
+      saveWarned = true;
+      toast("このブラウザではセーブできませんでした");
+    }
+    return false;
+  }
+}
+function clearSave(){
+  try{ localStorage.removeItem(SAVE_KEY); }catch(e){}
+  lastSavedAt = null;
+  updateSaveStatus();
+}
+function isFiniteNum(v){ return typeof v==="number" && isFinite(v); }
+function isIntIn(v,min,max){ return isFiniteNum(v) && Math.floor(v)===v && v>=min && v<=max; }
+function isValidSave(data){
+  if(!data || typeof data!=="object") return false;
+  if(data.version!==SAVE_VERSION) return false;
+  if(!isFiniteNum(data.savedAt) || data.savedAt<=0) return false;
+  var st = data.state;
+  if(!st || typeof st!=="object") return false;
+  if(!FACTIONS[st.player] || !DIFF[st.diff]) return false;
+  if(!isIntIn(st.turn,1,9999) || !isIntIn(st.selected,0,TERR_DEF.length-1)) return false;
+  if(!isIntIn(st.visitorIdx,0,VISITOR_POOL.length)) return false;
+  if(!st.gold || typeof st.gold!=="object") return false;
+  var fids = Object.keys(FACTIONS);
+  for(var i=0;i<fids.length;i++)
+    if(!isFiniteNum(st.gold[fids[i]]) || st.gold[fids[i]]<0) return false;
+  if(!st.acted || typeof st.acted!=="object" || Array.isArray(st.acted)) return false;
+  if(!st.stats || !isFiniteNum(st.stats.battles) || !isFiniteNum(st.stats.wins)
+     || !isFiniteNum(st.stats.captured)) return false;
+  if(!Array.isArray(st.terr) || st.terr.length!==TERR_DEF.length) return false;
+  for(var j=0;j<st.terr.length;j++){
+    var t = st.terr[j], def = TERR_DEF[j];
+    if(!t || t.id!==j || t.name!==def.name || t.col!==def.col || t.row!==def.row) return false;
+    if(t.owner!=="neutral" && !FACTIONS[t.owner]) return false;
+    if(!isFiniteNum(t.troops) || t.troops<0 || t.troops>100000) return false;
+    if(!isIntIn(t.dev,0,5) || !isIntIn(t.wall,0,5) || !isFiniteNum(t.income)) return false;
+    if(typeof t.terrain!=="string") return false;
+    if(t.capitalOf!==null && t.capitalOf!==undefined && !FACTIONS[t.capitalOf]) return false;
+  }
+  if(!Array.isArray(st.heroes) || st.heroes.length<1 || st.heroes.length>32) return false;
+  for(var k=0;k<st.heroes.length;k++){
+    var h = st.heroes[k];
+    if(!h || typeof h.name!=="string" || !h.name || typeof h.title!=="string"
+       || typeof h.skill!=="string") return false;
+    if(h.faction!=="neutral" && !FACTIONS[h.faction]) return false;
+    if(!isFiniteNum(h.bu) || !isFiniteNum(h.tou) || !isFiniteNum(h.ma)) return false;
+    if(!isIntIn(h.loc,-2,TERR_DEF.length-1)) return false;
+    if(!isIntIn(h.level,1,999) || !isFiniteNum(h.exp) || h.exp<0) return false;
+  }
+  if(st.log!==undefined){
+    if(!Array.isArray(st.log) || st.log.length>200) return false;
+    for(var m=0;m<st.log.length;m++)
+      if(!st.log[m] || typeof st.log[m].text!=="string") return false;
+  }
+  return true;
+}
+/* returns null (no save), {invalid:true}, or the validated save data */
+function loadSaveData(){
+  var raw;
+  try{ raw = localStorage.getItem(SAVE_KEY); }catch(e){ return null; }
+  if(!raw) return null;
+  try{
+    var data = JSON.parse(raw);
+    return isValidSave(data) ? data : {invalid:true};
+  }catch(e){
+    return {invalid:true};
+  }
+}
+function restoreGame(data){
+  var st = JSON.parse(JSON.stringify(data.state));
+  S = {
+    player: st.player, diff: st.diff, turn: st.turn, busy: false, over: false,
+    mode: null, selected: st.selected, gold: st.gold, acted: st.acted || {},
+    stats: st.stats, visitorIdx: st.visitorIdx, terr: st.terr, heroes: st.heroes
+  };
+  if(typeof data.soundOn==="boolean"){
+    soundOn = data.soundOn;
+    $("soundBtn").textContent = "音：" + (soundOn?"入":"切");
+  }
+  lastSavedAt = data.savedAt;
+  $("log").innerHTML = "";
+  if(st.log && st.log.length){
+    st.log.forEach(function(entry){
+      if(entry.head) logHead(entry.text); else logMsg(entry.text);
+    });
+  } else {
+    logHead(turnDateLabel(S.turn));
+  }
+  logMsg("―― つづきから再開（" + saveDateTimeLabel(data.savedAt) + "に保存された戦況）。");
+  $("startScreen").classList.add("hidden");
+  $("gameScreen").classList.remove("hidden");
+  suppressAutoSave = true;
+  renderAll();
+  suppressAutoSave = false;
+  updateSaveStatus();
+  window.scrollTo(0,0);
+  toast(turnDateLabel(S.turn) + "から再開した");
+}
+function refreshContinueBox(){
+  var box = $("continueBox");
+  if(!box) return;
+  var data = loadSaveData();
+  if(!data){
+    box.classList.add("hidden");
+    box.innerHTML = "";
+    return;
+  }
+  box.classList.remove("hidden");
+  if(data.invalid){
+    box.innerHTML = '<h2>セーブデータ</h2>'
+      + '<p class="save-meta">セーブデータが壊れているか、古い形式のため読み込めません。'
+      + '下の国選びから最初から始めるか、セーブを削除してください。</p>'
+      + '<button type="button" class="delete-save-btn" id="deleteSaveBtn">セーブを削除</button>';
+  } else {
+    var st = data.state;
+    var terrCount = st.terr.filter(function(t){ return t.owner===st.player; }).length;
+    box.innerHTML = '<h2>つづきの戦況</h2>'
+      + '<p class="save-meta">' + esc(FACTIONS[st.player].name)
+      + '（難易度：' + esc(DIFF[st.diff].label) + '）<br>'
+      + turnDateLabel(st.turn) + '（' + st.turn + 'ターン目）・領地 ' + terrCount + ' / ' + TERR_DEF.length
+      + '・金 ' + fmt(st.gold[st.player]) + '<br>'
+      + '保存日時：' + saveDateTimeLabel(data.savedAt) + '</p>'
+      + '<button type="button" class="continue-btn" id="continueBtn">つづきから</button>'
+      + '<button type="button" class="delete-save-btn" id="deleteSaveBtn">セーブを削除</button>'
+      + '<p class="save-note">戦闘フェイズ中や敵ターン中に閉じていた場合は、直前の自軍ターン（戦闘開始前）の状態から再開します。'
+      + '最初から始める場合は、下で国と難易度を選んで「出陣する」を押してください（セーブは上書きされます）。</p>';
+    $("continueBtn").addEventListener("click", function(){
+      var fresh = loadSaveData();
+      if(!fresh || fresh.invalid){
+        refreshContinueBox();
+        toast("セーブデータを読み込めませんでした");
+        return;
+      }
+      sfx("win");
+      restoreGame(fresh);
+    });
+  }
+  $("deleteSaveBtn").addEventListener("click", async function(){
+    var c = await modalChoice('<h2>セーブを削除</h2>'
+      + '<p class="lead">保存されている戦況を削除します。この操作は戻せません。よろしいですか？</p>'
+      + '<div class="modal-btns"><button type="button" data-choice="no">やめる</button>'
+      + '<button type="button" class="danger" data-choice="yes">削除する</button></div>');
+    if(c==="yes"){
+      clearSave();
+      refreshContinueBox();
+      toast("セーブデータを削除した");
+    }
+  });
+}
+window.addEventListener("pagehide", function(){ saveGame(); });
+document.addEventListener("visibilitychange", function(){
+  if(document.visibilityState==="hidden") saveGame();
+});
 
 /* ================= game setup ================= */
 function ownerOf(t){ return t.owner==="neutral" ? NEUTRAL : FACTIONS[t.owner]; }
@@ -590,7 +814,7 @@ function renderPanel(){
     btn.addEventListener("click", function(){ onCommand(btn.getAttribute("data-cmd")); });
   });
 }
-function renderAll(){ renderMap(); renderStats(); renderPanel(); }
+function renderAll(){ renderMap(); renderStats(); renderPanel(); saveGame(); }
 function logHead(text){
   var d=document.createElement("div"); d.className="turn-head"; d.textContent=text;
   $("log").appendChild(d); trimLog();
@@ -1094,6 +1318,7 @@ function runBattleModal(b, playerIsAtk){
         +   '<div class="bt-side"><span class="fname" style="background:'+defO.color+'">'+esc(defO.short)+'・守り手'+(!playerIsAtk?"（自軍）":"")+'</span>'
         +     '<div class="num">'+fmt(sideTroops("def"))+'</div><small>'+esc(to.terrain)+'・城壁 '+to.wall+'</small></div>'
         + '</div>'
+        + '<p class="bt-save-note">自動セーブは戦闘開始前の状態です。途中で閉じると、戦闘前から再開します。</p>'
         + '<div class="bt-grid">'+cells+'</div>'
         + '<div class="bt-info">'+info+'</div>'
         + '<div class="bt-actions">'+actions+'</div>'
@@ -1649,6 +1874,8 @@ function checkEnd(){
   if(playerTerr===0) winner="__defeat__";
   if(!winner) return false;
   S.over=true; S.busy=false;
+  clearSave();   /* a finished game is not resumed */
+  refreshContinueBox();
   var won=winner===S.player;
   sfx(won?"win":"lose");
   logMsg(won?"大陸は統一され、新たな王が誕生した！":"戦いは終わった…。");
@@ -1674,6 +1901,7 @@ function backToStart(){
   S=null;
   $("gameScreen").classList.add("hidden");
   $("startScreen").classList.remove("hidden");
+  refreshContinueBox();
   window.scrollTo(0,0);
 }
 
@@ -1702,7 +1930,18 @@ Array.prototype.forEach.call($("diffBtns").querySelectorAll("[data-diff]"), func
     });
   });
 });
-$("startBtn").addEventListener("click", function(){
+$("startBtn").addEventListener("click", async function(){
+  var existing = loadSaveData();
+  if(existing && !existing.invalid){
+    var st = existing.state;
+    var c = await modalChoice('<h2>最初から始める</h2>'
+      + '<p class="lead">保存されている戦況（' + esc(FACTIONS[st.player].name) + '・'
+      + turnDateLabel(st.turn) + '）があります。'
+      + '最初から始めると、つづきの戦況は上書きされます。よろしいですか？</p>'
+      + '<div class="modal-btns"><button type="button" data-choice="no">やめる</button>'
+      + '<button type="button" class="danger" data-choice="yes">上書きして出陣</button></div>');
+    if(c!=="yes") return;
+  }
   sfx("win");
   $("startScreen").classList.add("hidden");
   $("gameScreen").classList.remove("hidden");
@@ -1713,17 +1952,19 @@ $("startBtn").addEventListener("click", function(){
 $("endTurnBtn").addEventListener("click", endTurn);
 $("restartBtn").addEventListener("click", async function(){
   if(S && S.busy) return;
-  var c=await modalChoice('<h2>最初から始める</h2><p class="lead">現在の戦況は失われます。よろしいですか？</p>'
+  var c=await modalChoice('<h2>タイトルに戻る</h2><p class="lead">戦況は自動セーブされているので、タイトルの「つづきから」で再開できます。最初から始める場合は、タイトルで国を選んで出陣してください（その時点でセーブは上書きされます）。</p>'
     + '<div class="modal-btns"><button type="button" data-choice="no">続ける</button>'
-    + '<button type="button" class="danger" data-choice="yes">最初から</button></div>');
+    + '<button type="button" class="danger" data-choice="yes">タイトルへ</button></div>');
   if(c==="yes") backToStart();
 });
 $("soundBtn").addEventListener("click", function(){
   soundOn=!soundOn;
   $("soundBtn").textContent="音："+(soundOn?"入":"切");
   if(soundOn) sfx("click");
+  saveGame();
 });
 buildStartScreen();
+refreshContinueBox();
 </script>
 </body>
 </html>
